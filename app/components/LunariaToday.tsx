@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { EmotionCircle2, type EmotionPoint } from "./EmotionCircle2"
 import { SceneSelect, type Scene } from "./SceneSelect"
 
@@ -38,7 +39,15 @@ export function LunariaToday() {
   const [past, setPast] = useState<EmotionPoint[]>(SEED)
   const [latest, setLatest] = useState<EmotionPoint | null>(null)
   const countRef = useRef(0)
-  
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem('lunaria_intro_seen')) {
+        router.push('/intro')
+      }
+    } catch {}
+  }, [router])
+
   const hasText = text.trim().length > 0
 
   const keep = () => {
