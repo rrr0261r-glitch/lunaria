@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { EmotionCircle2, type EmotionPoint } from "./EmotionCircle2"
-import { SceneSelect, type Scene } from "./SceneSelect"
+import { SceneSelect, type Scene, getTimeOfDay } from "./SceneSelect"
 
 function readEmotion(text: string, index: number): EmotionPoint {
   let h = 0
@@ -65,43 +65,69 @@ export function LunariaToday() {
     setPhase("writing")
   }
 
-  const background = useMemo(() => (
-    <>
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `url(${scene?.src ?? "/morning-light.png"})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          animation: 'lunaria-drift 40s ease-in-out infinite',
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          mixBlendMode: 'soft-light',
-          background: 'radial-gradient(38% 30% at 32% 24%, rgba(255,248,238,0.9) 0%, transparent 60%), radial-gradient(30% 26% at 72% 40%, rgba(255,250,240,0.7) 0%, transparent 62%), radial-gradient(46% 40% at 54% 78%, rgba(168,191,192,0.5) 0%, transparent 66%)',
-          animation: 'lunaria-caustic 26s ease-in-out infinite',
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'radial-gradient(120% 90% at 50% 40%, rgba(238,233,224,0.08) 0%, rgba(238,233,224,0.44) 55%, rgba(224,222,210,0.76) 100%)',
-          pointerEvents: 'none',
-        }}
-      />
-    </>
-  ), [scene])
+  const timeOfDay = getTimeOfDay()
 
+const bgGradient: Record<string, string> = {
+  morning: 'linear-gradient(180deg, #C8D5C0 0%, #E8E4D8 40%, #F5F0E8 100%)',
+  midday:  'linear-gradient(180deg, #D8DDD0 0%, #ECEAE2 40%, #F8F5EE 100%)',
+  evening: 'linear-gradient(180deg, #C4A882 0%, #D4B896 40%, #E8D8C0 100%)',
+  night:   'linear-gradient(180deg, #1C2440 0%, #2A3060 40%, #3A3858 100%)',
+}
+
+const textColor: Record<string, string> = {
+  morning: 'rgba(58,58,50,0.85)',
+  midday:  'rgba(58,58,50,0.85)',
+  evening: 'rgba(58,42,28,0.85)',
+  night:   'rgba(237,232,220,0.85)',
+}
+
+const placeholderColor: Record<string, string> = {
+  morning: 'rgba(58,58,50,0.3)',
+  midday:  'rgba(58,58,50,0.3)',
+  evening: 'rgba(58,42,28,0.3)',
+  night:   'rgba(237,232,220,0.3)',
+}
+
+  const background = useMemo(() => (
+  <>
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: scene ? undefined : bgGradient[timeOfDay],
+        backgroundImage: scene ? `url(${scene.src})` : undefined,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        animation: 'lunaria-drift 40s ease-in-out infinite',
+        pointerEvents: 'none',
+        transition: 'background 2s ease',
+      }}
+    />
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        mixBlendMode: 'soft-light',
+        background: 'radial-gradient(38% 30% at 32% 24%, rgba(255,248,238,0.9) 0%, transparent 60%), radial-gradient(30% 26% at 72% 40%, rgba(255,250,240,0.7) 0%, transparent 62%)',
+        animation: 'lunaria-caustic 26s ease-in-out infinite',
+        pointerEvents: 'none',
+      }}
+    />
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'radial-gradient(120% 90% at 50% 40%, rgba(238,233,224,0.08) 0%, rgba(238,233,224,0.44) 55%, rgba(224,222,210,0.76) 100%)',
+        pointerEvents: 'none',
+      }}
+    />
+  </>
+), [scene, timeOfDay])
+
+  
   return (
     <main style={{
       position: 'relative',
@@ -160,20 +186,23 @@ export function LunariaToday() {
             placeholder="今日のことを、そのまま。"
             rows={5}
             style={{
-              width: '100%',
-              maxWidth: '320px',
-              resize: 'none',
-              border: 'none',
-              background: 'transparent',
-              textAlign: 'center',
-              fontFamily: "'Shippori Mincho', serif",
-              fontSize: '18px',
-              fontWeight: 'normal',
-              lineHeight: 2,
-              letterSpacing: '0.12em',
-              color: 'rgba(74,84,76,0.85)',
-              outline: 'none',
-            }}
+            width: '100%',
+            maxWidth: '320px',
+            resize: 'none',
+            border: 'none',
+            borderBottom: `1px solid ${textColor[timeOfDay].replace('0.85', '0.2')}`,
+            background: 'transparent',
+            textAlign: 'center',
+            fontFamily: "'Shippori Mincho', serif",
+            fontSize: '18px',
+            fontWeight: 'normal',
+            lineHeight: 2,
+            letterSpacing: '0.12em',
+            color: textColor[timeOfDay],
+            outline: 'none',
+            caretColor: textColor[timeOfDay],
+          }}
+           
           />
 
           <button

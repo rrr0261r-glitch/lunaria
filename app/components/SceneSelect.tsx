@@ -8,7 +8,7 @@ export type Scene = {
   label: string
 }
 
-function getTimeOfDay(): 'morning' | 'midday' | 'evening' | 'night' {
+export function getTimeOfDay(): 'morning' | 'midday' | 'evening' | 'night' {
   const hour = new Date().getHours()
   if (hour >= 5 && hour < 10) return 'morning'
   if (hour >= 10 && hour < 16) return 'midday'
@@ -46,14 +46,23 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
   }
 
   return (
-    <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
+    <div style={{
+      position: 'relative',
+      flex: 1,
+      overflow: 'hidden',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
       <div
         style={{
           display: 'grid',
-          height: '100%',
+          width: '85vw',
+          maxWidth: '360px',
+          aspectRatio: '1',
           gridTemplateColumns: '1fr 1fr',
           gridTemplateRows: '1fr 1fr',
-          gap: '20px',
+          gap: '12px',
           opacity: chosen ? 0 : 1,
           transition: 'opacity 0.7s',
           animation: chosen ? undefined : 'lunaria-fade-in 2.4s ease-out both',
@@ -71,6 +80,7 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
               border: 'none',
               padding: 0,
               cursor: 'pointer',
+              borderRadius: '8px',
               animation: `lunaria-fade-in 1.8s ease-out ${i * 260}ms both`,
             }}
           >
@@ -92,6 +102,7 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
                 inset: 0,
                 boxShadow: 'inset 0 0 44px 14px rgba(72,74,68,0.22)',
                 background: 'radial-gradient(120% 100% at 50% 50%, transparent 42%, rgba(72,74,68,0.14) 100%)',
+                borderRadius: '8px',
               }}
             />
           </button>

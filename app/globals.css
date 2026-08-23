@@ -151,9 +151,10 @@ body {
   max-width: 560px;
   z-index: 100;
   display: flex;
-  background: rgba(2,2,8,.9);
-  backdrop-filter: blur(22px);
-  border-top: 1px solid rgba(212,175,55,.11);
+  background: rgba(180,180,180,0.15);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.12);
 }
 
 .bnav-btn {
@@ -1306,4 +1307,10 @@ body {
 @keyframes lunaria-water-sheen {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* 時間帯別プレースホルダーは直接JSで制御するため削除 */
+textarea::placeholder {
+  color: inherit;
+  opacity: 0.35;
 }
