@@ -8,15 +8,24 @@ export type Scene = {
   label: string
 }
 
-export const SCENES: Scene[] = [
-  { id: "dawn", src: "/scene-dawn.png", label: "早朝" },
-  { id: "midday", src: "/scene-midday.png", label: "昼" },
-  { id: "golden", src: "/scene-golden.png", label: "夕暮れ" },
-  { id: "night", src: "/scene-night.png", label: "夜" },
-]
+function getTimeOfDay(): 'morning' | 'midday' | 'evening' | 'night' {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 10) return 'morning'
+  if (hour >= 10 && hour < 16) return 'midday'
+  if (hour >= 16 && hour < 19) return 'evening'
+  return 'night'
+}
+
+function getScenesForTime(): Scene[] {
+  const time = getTimeOfDay()
+  return [1, 2, 3, 4].map(n => ({
+    id: `${time}-${n}`,
+    src: `/scene-${time}-${n}.jpg`,
+    label: `${time} ${n}`,
+  }))
+}
 
 const EXPAND_MS = 1300
-
 type Rect = { top: number; left: number; width: number; height: number }
 
 export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
@@ -24,6 +33,7 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
   const [from, setFrom] = useState<Rect | null>(null)
   const [grown, setGrown] = useState(false)
   const busy = useRef(false)
+  const scenes = getScenesForTime()
 
   const pick = (scene: Scene, el: HTMLElement) => {
     if (busy.current) return
@@ -39,9 +49,8 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
     <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
           display: 'grid',
+          height: '100%',
           gridTemplateColumns: '1fr 1fr',
           gridTemplateRows: '1fr 1fr',
           gap: '20px',
@@ -50,7 +59,7 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
           animation: chosen ? undefined : 'lunaria-fade-in 2.4s ease-out both',
         }}
       >
-        {SCENES.map((scene, i) => (
+        {scenes.map((scene, i) => (
           <button
             key={scene.id}
             type="button"
