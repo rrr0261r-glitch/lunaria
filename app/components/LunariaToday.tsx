@@ -29,13 +29,6 @@ function readEmotion(text: string, index: number): EmotionPoint {
   }
 }
 
-const SEED: EmotionPoint[] = [
-  { id: "s1", x: -0.34, y: -0.22, color: "hsl(150 26% 60%)" },
-  { id: "s2", x: 0.28, y: -0.38, color: "hsl(38 30% 64%)" },
-  { id: "s3", x: 0.44, y: 0.2, color: "hsl(196 24% 58%)" },
-  { id: "s4", x: -0.12, y: 0.4, color: "hsl(172 22% 55%)" },
-]
-
 type Phase = "scene" | "writing" | "placed"
 
 export function LunariaToday() {
@@ -43,7 +36,7 @@ export function LunariaToday() {
   const [phase, setPhase] = useState<Phase>("scene")
   const [scene, setScene] = useState<Scene | null>(null)
   const [text, setText] = useState("")
-  const [past, setPast] = useState<EmotionPoint[]>(SEED)
+  const [past, setPast] = useState<EmotionPoint[]>()
   const [latest, setLatest] = useState<EmotionPoint | null>(null)
   const countRef = useRef(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -54,12 +47,49 @@ export function LunariaToday() {
   }, [text])
 
   useEffect(() => {
-    try {
-      if (!localStorage.getItem('lunaria_intro_seen')) {
-        router.push('/intro')
-      }
-    } catch {}
-  }, [router])
+  try {
+    if (!localStorage.getItem('lunaria_intro_seen')) {
+      router.push('/intro')
+      return
+    }
+
+    // 今月の過去の点を読み込む
+    const now = new Date()
+    const prefix = `lunaria_note_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`
+    const todayKey = `${prefix}${String(now.getDate()).padStart(2, '0')}`
+    const stars: EmotionPoint[] = []
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k || !k.startsWith(prefix)) continue
+      try {
+        const obj = JSON.parse(localStorage.getItem(k) || '{}')
+        if (typeof obj.moodX !== 'number') continue
+        if (k === todayKey) {
+          // 今日の点
+          setLatest({
+            id: todayKey,
+            x: obj.moodX,
+            y: obj.moodY,
+            color: obj.moodColor ?? 'hsl(200, 25%, 58%)',
+          })
+          setPhase('placed')
+          setText(obj.moodText ?? '')
+        } else {
+          // 過去の点
+          stars.push({
+            id: k,
+            x: obj.moodX,
+            y: obj.moodY,
+            color: obj.moodColor ?? 'hsl(200, 25%, 58%)',
+          })
+        }
+      } catch {}
+    }
+    setPast(stars)
+  } catch {}
+}, [router])
+  
 
   const hasText = text.trim().length > 0
  
