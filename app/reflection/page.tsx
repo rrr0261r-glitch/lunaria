@@ -2,7 +2,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import Backdrop from '../components/LunariaBackdrop';
 import { relative } from 'path';
 
 interface DiaryEntry {
@@ -138,12 +137,18 @@ export default function ReflectionPage() {
     <div style={{
       minHeight: '100vh',
       position: 'relative',
-      // background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
+      background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
       fontFamily: "'Shippori Mincho', serif",
       WebkitFontSmoothing: 'antialiased',
       paddingBottom: 90,
     }}>
-      <Backdrop />
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 0,
+        background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
+        pointerEvents: 'none',
+      }} />
       <div style={{
         position: 'relative',
         zIndex: 1,
@@ -153,7 +158,6 @@ export default function ReflectionPage() {
         transform: visible ? 'none' : 'translateY(10px)',
         transition: 'opacity 1.5s ease, transform 1.5s ease',
       }}>
-
         <div style={{
           fontFamily: "'Cinzel', serif",
           fontSize: 9, letterSpacing: '0.5em',

@@ -46,23 +46,26 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
   }
 
   return (
-    <div style={{
-      position: 'relative',
-      flex: 1,
-      overflow: 'hidden',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    }}>
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        flex: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <div
         style={{
           display: 'grid',
-          width: '85vw',
-          maxWidth: '360px',
-          aspectRatio: '1',
+          width: '70vw',
+          maxWidth: '320px',
+          height: '75vh',
+          maxHeight: '500px',
           gridTemplateColumns: '1fr 1fr',
           gridTemplateRows: '1fr 1fr',
-          gap: '12px',
+          gap: '10px',
           opacity: chosen ? 0 : 1,
           transition: 'opacity 0.7s',
           animation: chosen ? undefined : 'lunaria-fade-in 2.4s ease-out both',
@@ -79,8 +82,11 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
               overflow: 'hidden',
               border: 'none',
               padding: 0,
+              margin: 0,
+              width: '100%',
+              height: '100%',
               cursor: 'pointer',
-              borderRadius: '8px',
+              borderRadius: '6px',
               animation: `lunaria-fade-in 1.8s ease-out ${i * 260}ms both`,
             }}
           >
@@ -92,7 +98,6 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
                 backgroundImage: `url(${scene.src})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                transition: 'transform 1.4s ease-out',
               }}
             />
             <span
@@ -102,7 +107,7 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
                 inset: 0,
                 boxShadow: 'inset 0 0 44px 14px rgba(72,74,68,0.22)',
                 background: 'radial-gradient(120% 100% at 50% 50%, transparent 42%, rgba(72,74,68,0.14) 100%)',
-                borderRadius: '8px',
+                borderRadius: '6px',
               }}
             />
           </button>
@@ -118,10 +123,10 @@ export function SceneSelect({ onEnter }: { onEnter: (scene: Scene) => void }) {
             backgroundImage: `url(${chosen.src})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            top: grown ? 0 : from.top,
-            left: grown ? 0 : from.left,
-            width: grown ? '100vw' : from.width,
-            height: grown ? '100svh' : from.height,
+            top: grown ? 0 : `${from.top}px`,
+            left: grown ? 0 : `${from.left}px`,
+            width: grown ? '100vw' : `${from.width}px`,
+            height: grown ? '100svh' : `${from.height}px`,
             transition: `top ${EXPAND_MS}ms cubic-bezier(0.22,0.61,0.24,1), left ${EXPAND_MS}ms cubic-bezier(0.22,0.61,0.24,1), width ${EXPAND_MS}ms cubic-bezier(0.22,0.61,0.24,1), height ${EXPAND_MS}ms cubic-bezier(0.22,0.61,0.24,1)`,
           }}
         />

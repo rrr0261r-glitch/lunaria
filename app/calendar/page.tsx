@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { getMonthEvents, isFullMoonDay, isNewMoonDay, findPrecedingNewMoon, type MonthEvent } from '@/lib/astro'
-import Backdrop from '../components/LunariaBackdrop';
 
 const MONTHS_JP = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月']
 const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -118,14 +117,20 @@ export default function CalendarPage() {
     <main className="main-content" style={{
      minHeight: '100vh',
      position: 'relative',
-    //  background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
+     background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
+   
      paddingBottom: 90,
      }}>
-      <Backdrop />
-      <div style={{ position: 'relative', zIndex:1 }}>
-      <p className="s-eye">Celestial Calendar</p>
-      <h1 className="s-head">{year}年 {MONTHS_JP[month]}</h1>
-      <div className="s-rule" />
+
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 0,
+        background: 'radial-gradient(ellipse 130% 95% at 50% 32%, #F5F0E4 0%, #EEE6D4 100%)',
+        pointerEvents: 'none',
+      }} />
+
+      <div style={{ position: 'relative', zIndex: 1 }}>
 
       {/* ナビ */}
       <div className="cal-nav">
@@ -374,7 +379,7 @@ export default function CalendarPage() {
   今日置いた小さな点は、<br/>
   いつか、あなただけの星座になります。
 </p>
-</div>
+      </div>
     </main>
   )
 }

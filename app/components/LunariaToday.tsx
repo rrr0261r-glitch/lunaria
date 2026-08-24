@@ -1,9 +1,15 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { EmotionCircle2, type EmotionPoint } from "./EmotionCircle2"
 import { SceneSelect, type Scene, getTimeOfDay } from "./SceneSelect"
+
+
+function pad(n: number) { return String(n).padStart(2, '0') }
+function keyFor(d: Date) {
+  return `lunaria_note_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 function readEmotion(text: string, index: number): EmotionPoint {
   let h = 0
@@ -40,6 +46,12 @@ export function LunariaToday() {
   const [past, setPast] = useState<EmotionPoint[]>(SEED)
   const [latest, setLatest] = useState<EmotionPoint | null>(null)
   const countRef = useRef(0)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (el) el.setSelectionRange(el.value.length, el.value.length)
+  }, [text])
 
   useEffect(() => {
     try {
@@ -50,13 +62,49 @@ export function LunariaToday() {
   }, [router])
 
   const hasText = text.trim().length > 0
-
-  const keep = () => {
-    if (!hasText) return
+ 
+  const keep = async () => {
+  if (!hasText) return
+  setPhase('placed')
+  
+  try {
+    const res = await fetch('/api/analyze-mood', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text.trim() }),
+    })
+    const data = await res.json()
+    const nx = Math.max(-0.95, Math.min(0.95, data.x ?? 0))
+    const ny = Math.max(-0.95, Math.min(0.95, data.y ?? 0))
+    const color = data.color ?? 'hsl(200, 25%, 58%)'
+    
+    const point: EmotionPoint = {
+      id: `${Date.now()}-${countRef.current++}`,
+      x: nx,
+      y: ny,
+      color,
+    }
+    setLatest(point)
+    
+    // localStorageに保存
+    try {
+      const k = keyFor(new Date())
+      localStorage.setItem(k, JSON.stringify({
+        moodX: nx,
+        moodY: ny,
+        moodColor: color,
+        moodText: text.trim(),
+        updatedAt: new Date().toISOString(),
+      }))
+    } catch {}
+    
+  } catch {
+    // フォールバック
     const point = readEmotion(text.trim(), countRef.current++)
     setLatest(point)
-    setPhase("placed")
   }
+}
+ 
 
   const returnToWriting = () => {
     if (latest) setPast((p) => [...p, latest])
@@ -180,6 +228,7 @@ const placeholderColor: Record<string, string> = {
           animation: 'lunaria-fade-in 2s ease-out both',
         }}>
           <textarea
+            ref={textareaRef}
             autoFocus
             value={text}
             onChange={(e) => setText(e.target.value)}
