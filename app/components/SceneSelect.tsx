@@ -8,7 +8,7 @@ export type Scene = {
   label: string
 }
 
-function getTimeOfDay(): 'morning' | 'midday' | 'evening' | 'night' {
+export function getTimeOfDay(): 'morning' | 'midday' | 'evening' | 'night' {
   const hour = new Date().getHours()
   if (hour >= 5 && hour < 10) return 'morning'
   if (hour >= 10 && hour < 16) return 'midday'

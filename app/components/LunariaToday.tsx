@@ -36,7 +36,7 @@ export function LunariaToday() {
   const [phase, setPhase] = useState<Phase>("scene")
   const [scene, setScene] = useState<Scene | null>(null)
   const [text, setText] = useState("")
-  const [past, setPast] = useState<EmotionPoint[]>()
+  const [past, setPast] = useState<EmotionPoint[]>([])
   const [latest, setLatest] = useState<EmotionPoint | null>(null)
   const countRef = useRef(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
