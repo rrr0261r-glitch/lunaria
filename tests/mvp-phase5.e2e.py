@@ -1,7 +1,7 @@
 # Phase 5 E2E: Reflection / My Evolution / 循環。AIモック + Supabase通信は横取り。
 from playwright.sync_api import sync_playwright
-import json, time, uuid, datetime, copy
-B='http://localhost:3112/journey'
+import os, json, time, uuid, datetime, copy
+B=os.environ.get('BASE','http://localhost:3112')+'/journey'
 jst=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
 D=lambda n:(jst+datetime.timedelta(days=n)).isoformat()
 ms=[{'id':'ms1','title':'土台を整える','due':D(30),'obstacle':'時間','countermeasure':'枠','alternative':'短く'}]
@@ -25,7 +25,7 @@ def run(p, draft, fn):
                 r=dict(r); r.setdefault('id',str(uuid.uuid4())); posts.setdefault(t,{})[r.get('idempotency_key')]=r; out.append(r)
             route_.fulfill(json=out[0] if 'vnd.pgrst.object' in req.headers.get('accept','') else out); return
         route_.fulfill(json=[])
-    b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(**({'executable_path':os.environ['PW_CHROME']} if os.environ.get('PW_CHROME') else {}),args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':800}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('http://x.test/**',handler)
     pg.add_init_script("if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');localStorage.setItem('sb-x-auth-token',%s);localStorage.setItem('lunaria_mvp_draft_v1:current',%s)}" % (json.dumps(json.dumps(sess)), json.dumps(json.dumps(draft))))

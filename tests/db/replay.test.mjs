@@ -3,9 +3,11 @@
 // 先に tests/mvp-phase6.e2e.py を実行して /tmp/mvp_posts.json を作る。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { makeDb, as, A, B } from './harness.mjs';
 
-const posts = JSON.parse(readFileSync('/tmp/mvp_posts.json', 'utf8'));
+const posts = JSON.parse(readFileSync(join(tmpdir(), 'mvp_posts.json'), 'utf8'));
 const ORDER = ['journeys', 'explore_sessions', 'conversation_messages', 'discovery_items', 'future_visions', 'strategy_routes', 'action_plans', 'milestones', 'action_tasks', 'plan_revisions', 'reflections', 'insight_candidates', 'confirmed_insights', 'activity_events'];
 const JSONB = new Set(['payload', 'source_reference']);
 const db = await makeDb();

@@ -2,8 +2,8 @@
 # ・各段階で AI 失敗を起こし、入力が残ること・復帰できることを確認 ・スマホ幅(390px)で横あふれ/タップ領域を確認
 # ・同期された行を /tmp/mvp_posts.json に書き出す(DBスキーマへの再生テスト用: tests/db/replay.test.mjs)
 from playwright.sync_api import sync_playwright
-import json, time, uuid, datetime
-B='http://localhost:3112/journey'
+import os, tempfile, json, time, uuid, datetime
+B=os.environ.get('BASE','http://localhost:3112')+'/journey'
 posts={}; plan_confirmed_values=set(); state={'fail_ai':False}
 jst=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
 deadline=(jst+datetime.timedelta(days=90)).isoformat()
@@ -26,7 +26,7 @@ res=[]
 def ok(name, cond, extra=''):
     res.append(bool(cond)); print(('PASS ' if cond else 'FAIL ')+name, extra)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(**({'executable_path':os.environ['PW_CHROME']} if os.environ.get('PW_CHROME') else {}),args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':800}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('http://x.test/**',handler); pg.route('**/api/mvp/ai',ai_route)
     pg.add_init_script("if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');localStorage.setItem('sb-x-auth-token',%s)}" % json.dumps(json.dumps(sess)))
@@ -93,6 +93,6 @@ with sync_playwright() as p:
     ok('no duplicate rows after many syncs', all(len(v)==len({r['idempotency_key'] for r in v.values()}) for v in posts.values()))
     ok('min button height on mobile >= 44px', min(minh)>=43.5, min(minh))
     ok('no page errors', not errs, errs)
-    json.dump({t:list(v.values()) for t,v in posts.items()}, open('/tmp/mvp_posts.json','w'), ensure_ascii=False)
+    json.dump({t:list(v.values()) for t,v in posts.items()}, open(os.path.join(tempfile.gettempdir(),'mvp_posts.json'),'w',encoding='utf-8'), ensure_ascii=False)
     b.close()
 print('ALL PASS' if all(res) else 'SOME FAILED', f'({sum(res)}/{len(res)})')

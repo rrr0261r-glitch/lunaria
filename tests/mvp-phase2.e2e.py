@@ -1,7 +1,7 @@
 # Phase 2 E2E: AIはモック(MVP_MOCK=1)、Supabaseは通信を横取りして中身を検証する(実DBは使わない)
 from playwright.sync_api import sync_playwright
-import json, time, uuid
-B='http://localhost:3112/journey'
+import os, json, time, uuid
+B=os.environ.get('BASE','http://localhost:3112')+'/journey'
 posts={}   # table -> list of upserted rows
 fail_rest=False
 def handler(route, req):
@@ -19,7 +19,7 @@ def handler(route, req):
         route.fulfill(json=out[0] if 'vnd.pgrst.object' in hdr else out); return
     route.fulfill(json=[])
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(**({'executable_path':os.environ['PW_CHROME']} if os.environ.get('PW_CHROME') else {}),args=['--no-sandbox'])
     pg=b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('http://x.test/**',handler)
     sess={'access_token':'a.b.c','token_type':'bearer','expires_in':3600,'expires_at':int(time.time())+3600,'refresh_token':'r','user':{'id':'u1','is_anonymous':True}}

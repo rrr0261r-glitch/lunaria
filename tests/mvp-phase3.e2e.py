@@ -1,7 +1,7 @@
 # Phase 3 E2E: Strategy / Action Plan。AIはモック(MVP_MOCK=1)、Supabaseは通信を横取りして検証。
 from playwright.sync_api import sync_playwright
-import json, time, uuid, datetime
-B='http://localhost:3112/journey'
+import os, json, time, uuid, datetime
+B=os.environ.get('BASE','http://localhost:3112')+'/journey'
 posts={}
 def handler(route, req):
     u=req.url
@@ -22,7 +22,7 @@ old={'id':'j_old','createdAt':'2026-11-14T00:00:00Z','updatedAt':'2026-11-14T00:
  'discoveryGenerated':True,'future':{'text':'NYと東京を行き来して事業をしている','turns':[],'status':'confirmed'}}
 sess={'access_token':'a.b.c','token_type':'bearer','expires_in':3600,'expires_at':int(time.time())+3600,'refresh_token':'r','user':{'id':'u1','is_anonymous':True}}
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(**({'executable_path':os.environ['PW_CHROME']} if os.environ.get('PW_CHROME') else {}),args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':800}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('http://x.test/**',handler)
     pg.add_init_script("if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');localStorage.setItem('sb-x-auth-token',%s);localStorage.setItem('lunaria_mvp_draft_v1:current',%s)}" % (json.dumps(json.dumps(sess)), json.dumps(json.dumps(old))))
