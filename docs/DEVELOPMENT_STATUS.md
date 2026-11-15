@@ -43,8 +43,18 @@
 - 端末間で同じ記録を同時に編集した場合は「新しい方」が残る(古い方は Journal・Reflect では履歴に残る。仮説は残らない)。
 - 実 Supabase(Auth・RLS)・実 OpenAI・実機スマートフォンでの検証はしていない。
 
+### 本番接続の準備(Phase 5 の続き)
+- 手順書: **[docs/PRODUCTION_SETUP.md](PRODUCTION_SETUP.md)**(SQLの順番・環境変数・Supabase 管理画面の操作・2アカウントでの確認)
+- 確認用SQL(読み取りのみ): `supabase/checks/status.sql`(適用前・各ステップ後に実行。NG があれば止める)
+- migration を本番向けに修正(未適用なので安全に変更できた):
+  - 関数名を `lunaria_set_updated_at` / `lunaria_keep_newer_client_version` に変更(本番に同名の一般的な関数 `set_updated_at` があった場合に上書きして既存テーブルの更新を壊すおそれがあったため)
+  - 各ファイルを `begin; … commit;` で囲み、途中で失敗したら全体を取り消すように
+- `tests/db/upgrade.test.mjs`: 既存データのある DB に 0001→0002→0003 を適用しても既存データ・既存の関数が変わらないこと、再実行・順番違いでも壊れないことを PGlite で確認 ✅
+- ログイン画面の不具合を修正: 匿名ログイン中に**登録済み**のメールでログインしようとすると、匿名ユーザーへメールを紐づけようとして失敗していた → 「登録済みのメールでログイン」(signInWithOtp, 新規作成なし)と「はじめて登録する」を分けた。`tests/login-p5.e2e.py` 6/6 ✅
+- 本番に同名のテーブル(例 `reflections`)が既にあるかは、ローカルでは確認できない → `status.sql` で確認する
+
 ### ユーザーの操作が必要なこと
-1. Supabase に `0001` → `0002` → `0003` を順に適用(レビューのうえ)。Auth で匿名ログインを有効化。
+1. Supabase に `0001` → `0002` → `0003` を順に適用(手順は docs/PRODUCTION_SETUP.md)。Auth で匿名ログインを有効化。
 2. Vercel 環境変数(必要に応じて): `AI_LIMIT_PER_MINUTE` / `AI_LIMIT_PER_HOUR` / `AI_LIMIT_PER_DAY` / `AI_TIMEOUT_MS`。
 3. 2つの実アカウントで、同じ端末での切り替え・引き継ぎ・別端末での復元を確認。
 4. ローカルの `main` を確認して GitHub へ push(Claude は push していない)。

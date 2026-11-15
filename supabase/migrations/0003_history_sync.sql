@@ -7,14 +7,15 @@
 -- ・client_updated_at = 端末でその版が作られた時刻。古い版で新しい版を上書きしない(keep_newer トリガー)。
 --   これにより、別端末の古いデータや再送で「訂正・削除」が巻き戻らない。
 -- ・journal_revisions は追記専用(UPDATE ポリシーなし)。訂正前の版を消さない。
-
+-- 全体を1つのトランザクションで実行する。途中で失敗したら、このファイルの変更はすべて取り消される。
+begin;
 -- ── Discovery: 天秤(tradeoff)を追加。旧 ID(possibility)は過去の行のために残す ──
 alter table public.discovery_items drop constraint if exists discovery_items_kind_check;
 alter table public.discovery_items add constraint discovery_items_kind_check
   check (kind in ('wish','constraint','hesitation','tradeoff','unconfirmed','possibility'));
 
 -- ── 古い版で上書きしない ──
-create or replace function public.keep_newer_client_version() returns trigger language plpgsql as $$
+create or replace function public.lunaria_keep_newer_client_version() returns trigger language plpgsql as $$
 begin
   if old.client_updated_at is not null and new.client_updated_at is not null and new.client_updated_at < old.client_updated_at then
     return null; -- この行の更新を取りやめる(新しい版を守る)
@@ -127,14 +128,14 @@ create index on public.history_hypotheses (user_id);
 create index on public.held_revisits (user_id);
 
 -- keep_newer を先に(トリガーは名前順に動く)。取りやめた更新では version も上がらない
-create trigger trg_journal_entries_a_keep_newer before update on public.journal_entries for each row execute function public.keep_newer_client_version();
-create trigger trg_reflect_entries_a_keep_newer before update on public.reflect_entries for each row execute function public.keep_newer_client_version();
-create trigger trg_history_hypotheses_a_keep_newer before update on public.history_hypotheses for each row execute function public.keep_newer_client_version();
-create trigger trg_held_revisits_a_keep_newer before update on public.held_revisits for each row execute function public.keep_newer_client_version();
-create trigger trg_journal_entries_updated before update on public.journal_entries for each row execute function public.set_updated_at();
-create trigger trg_reflect_entries_updated before update on public.reflect_entries for each row execute function public.set_updated_at();
-create trigger trg_history_hypotheses_updated before update on public.history_hypotheses for each row execute function public.set_updated_at();
-create trigger trg_held_revisits_updated before update on public.held_revisits for each row execute function public.set_updated_at();
+create trigger trg_journal_entries_a_keep_newer before update on public.journal_entries for each row execute function public.lunaria_keep_newer_client_version();
+create trigger trg_reflect_entries_a_keep_newer before update on public.reflect_entries for each row execute function public.lunaria_keep_newer_client_version();
+create trigger trg_history_hypotheses_a_keep_newer before update on public.history_hypotheses for each row execute function public.lunaria_keep_newer_client_version();
+create trigger trg_held_revisits_a_keep_newer before update on public.held_revisits for each row execute function public.lunaria_keep_newer_client_version();
+create trigger trg_journal_entries_updated before update on public.journal_entries for each row execute function public.lunaria_set_updated_at();
+create trigger trg_reflect_entries_updated before update on public.reflect_entries for each row execute function public.lunaria_set_updated_at();
+create trigger trg_history_hypotheses_updated before update on public.history_hypotheses for each row execute function public.lunaria_set_updated_at();
+create trigger trg_held_revisits_updated before update on public.held_revisits for each row execute function public.lunaria_set_updated_at();
 
 alter table public.journal_entries enable row level security;
 create policy journal_entries_select on public.journal_entries for select using (user_id = auth.uid());
@@ -163,3 +164,5 @@ create policy held_revisits_update on public.held_revisits for update using (use
 
 -- ── AI 回数制限のための数え上げを速くする ──
 create index if not exists ai_usage_user_created_idx on public.ai_usage (user_id, created_at);
+
+commit;

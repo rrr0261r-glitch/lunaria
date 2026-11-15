@@ -3,10 +3,11 @@
 -- ・DELETE ポリシーは作らない(取り消しは status で表す。履歴は消さない)。
 -- ・idempotency_key で同一操作の二重保存を防ぐ。
 -- ・status は 'draft'(未確定) / 'confirmed'(確定) / 'held'(保留) / 'deleted'(本人が削除済み・行は残す) / 'archived'
-
+-- 全体を1つのトランザクションで実行する。途中で失敗したら、このファイルの変更はすべて取り消される。
+begin;
 create extension if not exists pgcrypto;
 
-create or replace function public.set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); new.version = old.version + 1; return new; end $$;
+create or replace function public.lunaria_set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); new.version = old.version + 1; return new; end $$;
 
 create table public.journeys (
   id uuid primary key default gen_random_uuid(),
@@ -24,7 +25,7 @@ create table public.journeys (
   unique (user_id, idempotency_key)
 );
 create index on public.journeys (user_id);
-create trigger trg_journeys_updated before update on public.journeys for each row execute function public.set_updated_at();
+create trigger trg_journeys_updated before update on public.journeys for each row execute function public.lunaria_set_updated_at();
 alter table public.journeys enable row level security;
 create policy journeys_select on public.journeys for select using (user_id = auth.uid());
 create policy journeys_insert on public.journeys for insert with check (user_id = auth.uid());
@@ -47,7 +48,7 @@ create table public.explore_sessions (
   unique (user_id, idempotency_key)
 );
 create index on public.explore_sessions (user_id);
-create trigger trg_explore_sessions_updated before update on public.explore_sessions for each row execute function public.set_updated_at();
+create trigger trg_explore_sessions_updated before update on public.explore_sessions for each row execute function public.lunaria_set_updated_at();
 alter table public.explore_sessions enable row level security;
 create policy explore_sessions_select on public.explore_sessions for select using (user_id = auth.uid());
 create policy explore_sessions_insert on public.explore_sessions for insert with check (user_id = auth.uid());
@@ -70,7 +71,7 @@ create table public.conversation_messages (
   unique (user_id, idempotency_key)
 );
 create index on public.conversation_messages (user_id);
-create trigger trg_conversation_messages_updated before update on public.conversation_messages for each row execute function public.set_updated_at();
+create trigger trg_conversation_messages_updated before update on public.conversation_messages for each row execute function public.lunaria_set_updated_at();
 alter table public.conversation_messages enable row level security;
 create policy conversation_messages_select on public.conversation_messages for select using (user_id = auth.uid());
 create policy conversation_messages_insert on public.conversation_messages for insert with check (user_id = auth.uid());
@@ -93,7 +94,7 @@ create table public.discovery_items (
   unique (user_id, idempotency_key)
 );
 create index on public.discovery_items (user_id);
-create trigger trg_discovery_items_updated before update on public.discovery_items for each row execute function public.set_updated_at();
+create trigger trg_discovery_items_updated before update on public.discovery_items for each row execute function public.lunaria_set_updated_at();
 alter table public.discovery_items enable row level security;
 create policy discovery_items_select on public.discovery_items for select using (user_id = auth.uid());
 create policy discovery_items_insert on public.discovery_items for insert with check (user_id = auth.uid());
@@ -116,7 +117,7 @@ create table public.future_visions (
   unique (user_id, idempotency_key)
 );
 create index on public.future_visions (user_id);
-create trigger trg_future_visions_updated before update on public.future_visions for each row execute function public.set_updated_at();
+create trigger trg_future_visions_updated before update on public.future_visions for each row execute function public.lunaria_set_updated_at();
 alter table public.future_visions enable row level security;
 create policy future_visions_select on public.future_visions for select using (user_id = auth.uid());
 create policy future_visions_insert on public.future_visions for insert with check (user_id = auth.uid());
@@ -139,7 +140,7 @@ create table public.strategy_routes (
   unique (user_id, idempotency_key)
 );
 create index on public.strategy_routes (user_id);
-create trigger trg_strategy_routes_updated before update on public.strategy_routes for each row execute function public.set_updated_at();
+create trigger trg_strategy_routes_updated before update on public.strategy_routes for each row execute function public.lunaria_set_updated_at();
 alter table public.strategy_routes enable row level security;
 create policy strategy_routes_select on public.strategy_routes for select using (user_id = auth.uid());
 create policy strategy_routes_insert on public.strategy_routes for insert with check (user_id = auth.uid());
@@ -162,7 +163,7 @@ create table public.action_plans (
   unique (user_id, idempotency_key)
 );
 create index on public.action_plans (user_id);
-create trigger trg_action_plans_updated before update on public.action_plans for each row execute function public.set_updated_at();
+create trigger trg_action_plans_updated before update on public.action_plans for each row execute function public.lunaria_set_updated_at();
 alter table public.action_plans enable row level security;
 create policy action_plans_select on public.action_plans for select using (user_id = auth.uid());
 create policy action_plans_insert on public.action_plans for insert with check (user_id = auth.uid());
@@ -185,7 +186,7 @@ create table public.milestones (
   unique (user_id, idempotency_key)
 );
 create index on public.milestones (user_id);
-create trigger trg_milestones_updated before update on public.milestones for each row execute function public.set_updated_at();
+create trigger trg_milestones_updated before update on public.milestones for each row execute function public.lunaria_set_updated_at();
 alter table public.milestones enable row level security;
 create policy milestones_select on public.milestones for select using (user_id = auth.uid());
 create policy milestones_insert on public.milestones for insert with check (user_id = auth.uid());
@@ -208,7 +209,7 @@ create table public.action_tasks (
   unique (user_id, idempotency_key)
 );
 create index on public.action_tasks (user_id);
-create trigger trg_action_tasks_updated before update on public.action_tasks for each row execute function public.set_updated_at();
+create trigger trg_action_tasks_updated before update on public.action_tasks for each row execute function public.lunaria_set_updated_at();
 alter table public.action_tasks enable row level security;
 create policy action_tasks_select on public.action_tasks for select using (user_id = auth.uid());
 create policy action_tasks_insert on public.action_tasks for insert with check (user_id = auth.uid());
@@ -231,7 +232,7 @@ create table public.reflections (
   unique (user_id, idempotency_key)
 );
 create index on public.reflections (user_id);
-create trigger trg_reflections_updated before update on public.reflections for each row execute function public.set_updated_at();
+create trigger trg_reflections_updated before update on public.reflections for each row execute function public.lunaria_set_updated_at();
 alter table public.reflections enable row level security;
 create policy reflections_select on public.reflections for select using (user_id = auth.uid());
 create policy reflections_insert on public.reflections for insert with check (user_id = auth.uid());
@@ -254,7 +255,7 @@ create table public.insight_candidates (
   unique (user_id, idempotency_key)
 );
 create index on public.insight_candidates (user_id);
-create trigger trg_insight_candidates_updated before update on public.insight_candidates for each row execute function public.set_updated_at();
+create trigger trg_insight_candidates_updated before update on public.insight_candidates for each row execute function public.lunaria_set_updated_at();
 alter table public.insight_candidates enable row level security;
 create policy insight_candidates_select on public.insight_candidates for select using (user_id = auth.uid());
 create policy insight_candidates_insert on public.insight_candidates for insert with check (user_id = auth.uid());
@@ -277,7 +278,7 @@ create table public.confirmed_insights (
   unique (user_id, idempotency_key)
 );
 create index on public.confirmed_insights (user_id);
-create trigger trg_confirmed_insights_updated before update on public.confirmed_insights for each row execute function public.set_updated_at();
+create trigger trg_confirmed_insights_updated before update on public.confirmed_insights for each row execute function public.lunaria_set_updated_at();
 alter table public.confirmed_insights enable row level security;
 create policy confirmed_insights_select on public.confirmed_insights for select using (user_id = auth.uid());
 create policy confirmed_insights_insert on public.confirmed_insights for insert with check (user_id = auth.uid());
@@ -300,7 +301,7 @@ create table public.plan_revisions (
   unique (user_id, idempotency_key)
 );
 create index on public.plan_revisions (user_id);
-create trigger trg_plan_revisions_updated before update on public.plan_revisions for each row execute function public.set_updated_at();
+create trigger trg_plan_revisions_updated before update on public.plan_revisions for each row execute function public.lunaria_set_updated_at();
 alter table public.plan_revisions enable row level security;
 create policy plan_revisions_select on public.plan_revisions for select using (user_id = auth.uid());
 create policy plan_revisions_insert on public.plan_revisions for insert with check (user_id = auth.uid());
@@ -323,7 +324,7 @@ create table public.activity_events (
   unique (user_id, idempotency_key)
 );
 create index on public.activity_events (user_id);
-create trigger trg_activity_events_updated before update on public.activity_events for each row execute function public.set_updated_at();
+create trigger trg_activity_events_updated before update on public.activity_events for each row execute function public.lunaria_set_updated_at();
 alter table public.activity_events enable row level security;
 create policy activity_events_select on public.activity_events for select using (user_id = auth.uid());
 create policy activity_events_insert on public.activity_events for insert with check (user_id = auth.uid());
@@ -344,3 +345,5 @@ create table public.ai_usage (
 alter table public.ai_usage enable row level security;
 create policy ai_usage_select on public.ai_usage for select using (user_id = auth.uid());
 create policy ai_usage_insert on public.ai_usage for insert with check (user_id = auth.uid());
+
+commit;

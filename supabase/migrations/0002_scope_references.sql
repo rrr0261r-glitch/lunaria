@@ -3,7 +3,8 @@
 -- insert / update の WITH CHECK で、参照先(journey_id と各親テーブル)が「自分の行」であることも確認する。
 -- 参照先の存在確認は RLS の下で実行されるため、他人の行は見えず、条件を満たさない。
 -- 0001 適用後に1回だけ実行する。ポリシーを作り直すだけで、データは変わらない。
-
+-- 全体を1つのトランザクションで実行する。途中で失敗したら、このファイルの変更はすべて取り消される。
+begin;
 drop policy explore_sessions_insert on public.explore_sessions;
 drop policy explore_sessions_update on public.explore_sessions;
 create policy explore_sessions_insert on public.explore_sessions for insert with check (
@@ -138,3 +139,5 @@ create policy activity_events_insert on public.activity_events for insert with c
 create policy activity_events_update on public.activity_events for update using (user_id = auth.uid()) with check (
     user_id = auth.uid()
     and (journey_id is null or exists (select 1 from public.journeys j where j.id = journey_id)));
+
+commit;
