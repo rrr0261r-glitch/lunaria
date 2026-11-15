@@ -9,11 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.104.1",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
     "astronomy-engine": "^2.1.19",
     "next": "16.2.7",
+    "openai": "^7.57.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },

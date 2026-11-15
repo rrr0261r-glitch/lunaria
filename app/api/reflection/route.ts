@@ -1,9 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
-
-const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
 
 const HEART_CORE = `
 【LUNARIA憲法・絶対遵守】
@@ -82,16 +78,9 @@ ${entriesText}
 }
 `;
 
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
-    });
-
-    const text = message.content[0].type === 'text' ? message.content[0].text : '';
-    const clean = text.replace(/```json|```/g, '').trim();
-    const parsed = JSON.parse(clean);
+    const { text } = await generateText({ system: systemPrompt, prompt: userPrompt, maxTokens: 2048 });
+    const parsed = extractJson(text);
+    if (parsed === null) throw new Error('bad_json');
 
     return NextResponse.json(parsed);
   } catch (err) {
