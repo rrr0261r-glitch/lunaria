@@ -1,4 +1,6 @@
-import { aiAvailable, generateText, extractJson } from '@/lib/ai/openai';
+import { generateText, extractJson } from '@/lib/ai/openai';
+import { isMockMode } from '@/lib/ai/mode';
+import { requireUser } from '@/lib/ai/guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { buildPrompt, type ExploreAction, type ExploreContext } from '@/lib/explore/prompts';
 import { parseOrganize, parsePerspectives, parseQuestion, parseSummary } from '@/lib/explore/schema';
@@ -70,12 +72,14 @@ export async function POST(req: NextRequest) {
   }
 
   let parsed: unknown;
-  if (process.env.EXPLORE_MOCK === '1') {
+  // APIキー未設定・モック指定のときは費用のかからないモック応答(画面側で「モック」と表示する)
+  const mocked = isMockMode();
+  if (mocked) {
     parsed = mock(action, ctx);
   } else {
-    if (!aiAvailable()) {
-      return NextResponse.json({ error: 'ai_unavailable' }, { status: 503 });
-    }
+    // 実API(有料)を使うときだけ、ログイン済みユーザーからの呼び出しかを確かめる
+    const g = await requireUser(req.headers.get('authorization'));
+    if (!g.ok) return NextResponse.json({ error: g.status === 401 ? 'unauthorized' : 'auth_unavailable' }, { status: g.status });
     try {
       const { text } = await generateText({ prompt: buildPrompt(action, ctx), maxTokens: 1024 });
       parsed = extractJson(text);
@@ -97,5 +101,5 @@ export async function POST(req: NextRequest) {
   if (!result.ok) {
     return NextResponse.json({ error: 'invalid_ai_response', reason: result.reason }, { status: 502 });
   }
-  return NextResponse.json({ action, data: result.data });
+  return NextResponse.json({ action, data: result.data, mock: mocked });
 }

@@ -9,6 +9,8 @@ import {
 } from '@/lib/mvp/journey';
 import type { AiInsight } from '@/lib/mvp/schema';
 import { suggestFor } from './StrategyPlan';
+import { PerspectivePanel } from './Perspectives';
+import { journalRecords } from '@/lib/journal/store';
 
 interface Props { d: Draft; update: (fn: (x: Draft) => Draft) => void; setErr: (e: string | null) => void }
 type Turn = { intent: string; question: string };
@@ -77,6 +79,9 @@ export function ReflectStage({ d, update, setErr }: Props) {
           {!openQ && <div className={s.row}>
             <button className={`${s.btn} ${s.ghost}`} disabled={busy} onClick={talk}>AIともう少し話す(任意)</button>
           </div>}
+          {!openQ && (last.discovery || last.feeling || last.result) && (
+            <PerspectivePanel d={d} update={update} stage="reflect" target={last.discovery || last.feeling || last.result} targetId={last.id} setErr={setErr} />
+          )}
         </div>
       )}
 
@@ -130,6 +135,9 @@ export function EvolutionStage({ d, update, setErr }: Props) {
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  // Journal(今日・暦)の記録 = Journey と共通の履歴。AIに渡すかは本人が選ぶ(既定は渡さない)
+  const [journal] = useState(() => journalRecords(30));
+  const [useJournal, setUseJournal] = useState(false);
   const title = (id: string) => d.plan.tasks.find(t => t.id === id)?.title ?? '(タスク)';
   const timeline = [
     ...d.reflections.map(r => ({ at: r.at, key: r.id, label: `振り返り:${title(r.taskId)}(${EXEC_LABELS[r.execution]})`, detail: [r.did && `行ったこと: ${r.did}`, r.result && `結果: ${r.result}`, r.discovery && `発見: ${r.discovery}`].filter(Boolean).join(' / ') })),
@@ -139,8 +147,14 @@ export function EvolutionStage({ d, update, setErr }: Props) {
   const records = () => [
     ...d.reflections.map(r => ({ id: r.id, type: 'reflection' as const, text: recText(r, title(r.taskId)) })),
     ...d.plan.tasks.filter(t => t.doneAt).map(t => ({ id: t.id, type: 'task' as const, text: `完了したタスク: ${t.title}` })),
+    ...(useJournal ? journal.map(j => ({ id: j.id, type: 'journal' as const, text: `${j.date} の Journal: ${j.text}` })) : []),
   ];
-  const evText = (e: Insight['evidence'][number]) => (e.type === 'reflection' ? (() => { const r = d.reflections.find(x => x.id === e.id); return r ? recText(r, title(r.taskId)) : '(記録)'; })() : `完了:${title(e.id)}`);
+  const evText = (e: Insight['evidence'][number]) => {
+    if (e.type === 'reflection') { const r = d.reflections.find(x => x.id === e.id); return r ? recText(r, title(r.taskId)) : '(記録)'; }
+    if (e.type === 'journal') { const j = journal.find(x => x.id === e.id); return j ? `Journal ${j.date}: ${j.text}` : `Journal ${e.id.replace('journal:', '')}(この端末に記録がありません)`; }
+    return `完了:${title(e.id)}`;
+  };
+  const canFind = d.reflections.length > 0 || (useJournal && journal.length > 0);
 
   const find = async () => {
     setBusy(true); setErr(null);
@@ -190,7 +204,13 @@ export function EvolutionStage({ d, update, setErr }: Props) {
 
       <div className={s.card}>
         <strong>新しい発見の仮説(AI)</strong>
-        <button className={`${s.btn} ${s.ghost}`} disabled={busy || d.reflections.length === 0} onClick={find}>{busy ? '探しています…' : d.evolution.generated ? 'もう一度探す' : '記録から探してみる'}</button>
+        {journal.length > 0 && (
+          <label className={s.opt}>
+            <input type="checkbox" checked={useJournal} onChange={() => setUseJournal(v => !v)} />
+            <span>Journal の記録(直近{journal.length}日分)も根拠に使う<br /><span className={s.note}>オンにすると、その本文がAIに渡されます。占いの結果は渡しません。</span></span>
+          </label>
+        )}
+        <button className={`${s.btn} ${s.ghost}`} disabled={busy || !canFind} onClick={find}>{busy ? '探しています…' : d.evolution.generated ? 'もう一度探す' : '記録から探してみる'}</button>
         {d.evolution.note && <span className={s.note}>{d.evolution.note}</span>}
         {shown.map(i => (
           <div key={i.id} className={s.item}>
@@ -209,7 +229,7 @@ export function EvolutionStage({ d, update, setErr }: Props) {
             ) : (
               <>
                 <div className={s.itemText}>{i.text}</div>
-                {i.evidence.map(e => <div key={e.id} className={s.quote}>根拠:{evText(e)}</div>)}
+                {i.evidence.map(e => <div key={e.id} className={s.quote}>根拠{e.type === 'journal' ? '(Journal)' : ''}:{evText(e)}</div>)}
                 <div className={s.row}>
                   <button className={`${s.btn} ${s.ghost}`} onClick={() => setI(i.id, { status: 'confirmed' })}>承認</button>
                   <button className={`${s.btn} ${s.ghost}`} onClick={() => setI(i.id, { status: 'held' })}>保留</button>

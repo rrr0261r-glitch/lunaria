@@ -1,4 +1,4 @@
-export type MvpAction = 'explore_turn' | 'discovery' | 'future_turn' | 'routes' | 'plan' | 'reflect_turn' | 'insights';
+export type MvpAction = 'explore_turn' | 'discovery' | 'future_turn' | 'routes' | 'plan' | 'reflect_turn' | 'insights' | 'perspectives';
 
 export interface MvpContext {
   theme?: string | null;
@@ -8,7 +8,9 @@ export interface MvpContext {
   turns?: { question: string; answer: string }[];
   avoidTitles?: string[];
   reflect?: { taskTitle: string; execution: string; did: string; result: string; feeling: string; discovery: string; turns: { question: string; answer: string }[] };
-  records?: { id: string; type: 'reflection' | 'task'; text: string }[];
+  records?: { id: string; type: 'reflection' | 'task' | 'journal'; text: string }[];
+  /** 別の見方を見る対象(本人の言葉、またはカードの文) */
+  target?: string;
   today?: string; deadline?: string; level?: string; weeklyHours?: number; goal?: string;
   route?: { title: string; policy: string; milestones: string[]; period: string; burden: string };
 }
@@ -112,6 +114,7 @@ ${r.turns.map(x => `Q: ${x.question}\nA: ${x.answer}`).join('\n') || '(なし)'}
       return `${COMMON}
 
 本人の「実際の行動と記録」から、新しい強み・変化・可能性の「仮説」を出す。これは仮説で、確定するのは本人。
+- (journal) は本人が日々書いた Journal の記録。占いや星の情報を性格の根拠にしない。
 - 各仮説に、根拠となる記録の id(evidence)を必ず付ける。下の記録の id だけを使う。根拠のない仮説は出さない。
 - 行動の事実から言えることだけを書く。感情や価値観、性格、能力の評価を断定しない(「あなたは〜な人」「才能」「向いている」は使わない)。
 - 変化が確認できないときは、仮説を作らず insights を空にし、note に「まだ確認できる変化はない」旨を書く。変化を捏造しない。
@@ -121,5 +124,20 @@ ${r.turns.map(x => `Q: ${x.question}\nA: ${x.answer}`).join('\n') || '(なし)'}
 ${(c.records ?? []).map(r => `- id=${r.id} (${r.type}) ${r.text}`).join('\n')}
 
 形式: {"insights":[{"kind":"change","text":"…","evidence":[{"id":"…"}]}],"note":""}`;
+    case 'perspectives':
+      return `${COMMON}
+
+本人が求めたときだけ使う「別の見方」。本人の言葉に対して、ほかに考えられる見方を3〜4件、並列に出す。
+- どれが正しいかは言わない。順位をつけない。結論・助言・診断にしない。
+- viewpoint は self(自分の内面) / situation(状況) / environment(環境) / values(価値観) / relationship(人間関係) / body(からだ) から3種類以上。
+  内面だけに偏らないよう、situation・environment・relationship のどれかを必ず1つ含める。
+- label は60字以内の短い言葉で「〜かもしれない」の調子。本人の言葉にない事実を足さない。
+
+【対象(本人の言葉)】
+${c.target ?? ''}
+【これまでの対話】
+${conv(c) || '(なし)'}
+
+形式: {"options":[{"viewpoint":"situation","label":"…かもしれない"}]}`;
   }
 }

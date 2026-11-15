@@ -14,10 +14,16 @@ export async function syncDraft(d: Draft): Promise<Result<true>> {
     await getOrCreateSession();
     const p = d.plan;
     const journeyRow = {
-      idempotency_key: d.id, status: 'draft' as const,
+      // 決めずに終えた Journey は archived(消さない)。休止中は draft のまま paused_at を残す
+      idempotency_key: d.id, status: d.endedAt ? 'archived' as const : 'draft' as const,
       goal: p.goal || null, deadline: p.deadline || null, challenge_level: p.level, weekly_hours: p.weeklyHours,
       next_reflection_on: d.compass.nextReflectionOn, observation_days: d.compass.observationDays,
-      payload: { stage: d.stage, plan_status: p.status, choices: d.choices },
+      payload: {
+        stage: d.stage, plan_status: p.status, choices: d.choices,
+        paused_at: d.pausedAt ?? null, ended_at: d.endedAt ?? null, end_reason: d.endReason ?? null,
+        // 別の見方: AIが出した選択肢(仮説)と、本人の選択・自由記述を分けて残す
+        perspectives: (d.perspectives ?? []).map(x => ({ ...x, options_source: 'ai_hypothesis', own_source: x.own ? 'user_statement' : null })),
+      },
     };
     const j = await mvpRepo.create('journeys', journeyRow);
     if (!j.ok) return j;
@@ -67,7 +73,9 @@ export async function syncDraft(d: Draft): Promise<Result<true>> {
     if (!routes.ok) return routes;
     const routeIds = byKey(routes.data);
 
-    // Action Plan
+    // Action Plan(無ければ空のまま。Journal を根拠にした仮説は計画が無くても同期する)
+    let taskIds = new Map<string, string>();
+    let reflIds = new Map<string, string>();
     if (p.generated) {
       const chosen = st.selectedId ? routeIds.get(st.selectedId) ?? null : null;
       const plan = await mvpRepo.create('action_plans', {
@@ -91,7 +99,7 @@ export async function syncDraft(d: Draft): Promise<Result<true>> {
         payload: { minutes: t.minutes, state: t.state ?? 'todo', done_at: t.doneAt ?? null },
       })));
       if (!tasks.ok) return tasks;
-      const taskIds = byKey(tasks.data);
+      taskIds = byKey(tasks.data);
       const revs = await mvpRepo.createMany('plan_revisions', [
         ...p.revisions.map(r => ({ idempotency_key: r.id, journey_id: jid, plan_id: plan.data.id, reason: r.reason, status: 'archived' as const, payload: { snapshot: r.snapshot, at: r.at } })),
         // 目標の意味から見直す前の状態(過去は消さない)
@@ -106,26 +114,26 @@ export async function syncDraft(d: Draft): Promise<Result<true>> {
         payload: { did: r.did, result: r.result, feeling: r.feeling, discovery: r.discovery, followups: r.followups, at: r.at },
       })));
       if (!refl.ok) return refl;
-      const reflIds = byKey(refl.data);
-
-      // AIの発見(仮説)と、本人が承認した自己認識
-      const cands = await mvpRepo.createMany('insight_candidates', d.insights.map(i => ({
-        idempotency_key: i.id, journey_id: jid, content: i.text, status: i.status === 'confirmed' ? 'confirmed' as const : i.status,
-        source_type: i.source === 'user_statement' ? 'user_statement' as const : 'ai_hypothesis' as const,
-        source_reference: i.evidence.map(e => ({ type: e.type, id: e.type === 'reflection' ? reflIds.get(e.id) ?? e.id : taskIds.get(e.id) ?? e.id })),
-        confirmed_at: i.status === 'confirmed' ? nowIso() : null, payload: { kind: i.kind, edited: i.edited },
-      })));
-      if (!cands.ok) return cands;
-      const candIds = byKey(cands.data);
-      const conf = await mvpRepo.createMany('confirmed_insights', d.insights.filter(i => i.wasConfirmed).map(i => ({
-        idempotency_key: `${i.id}:c`, journey_id: jid, candidate_id: candIds.get(i.id) ?? null, content: i.text,
-        // 承認が取り消されたら行は残したまま archived にする
-        status: i.status === 'confirmed' ? 'confirmed' as const : 'archived' as const,
-        source_type: i.source === 'user_statement' ? 'user_statement' as const : 'ai_hypothesis' as const,
-        confirmed_at: i.status === 'confirmed' ? nowIso() : null, payload: { kind: i.kind },
-      })));
-      if (!conf.ok) return conf;
+      reflIds = byKey(refl.data);
     }
+
+    // AIの発見(仮説)と、本人が承認した自己認識
+    const cands = await mvpRepo.createMany('insight_candidates', d.insights.map(i => ({
+      idempotency_key: i.id, journey_id: jid, content: i.text, status: i.status === 'confirmed' ? 'confirmed' as const : i.status,
+      source_type: i.source === 'user_statement' ? 'user_statement' as const : 'ai_hypothesis' as const,
+      source_reference: i.evidence.map(e => ({ type: e.type, id: e.type === 'reflection' ? reflIds.get(e.id) ?? e.id : e.type === 'task' ? taskIds.get(e.id) ?? e.id : e.id })),
+      confirmed_at: i.status === 'confirmed' ? nowIso() : null, payload: { kind: i.kind, edited: i.edited },
+    })));
+    if (!cands.ok) return cands;
+    const candIds = byKey(cands.data);
+    const conf = await mvpRepo.createMany('confirmed_insights', d.insights.filter(i => i.wasConfirmed).map(i => ({
+      idempotency_key: `${i.id}:c`, journey_id: jid, candidate_id: candIds.get(i.id) ?? null, content: i.text,
+      // 承認が取り消されたら行は残したまま archived にする
+      status: i.status === 'confirmed' ? 'confirmed' as const : 'archived' as const,
+      source_type: i.source === 'user_statement' ? 'user_statement' as const : 'ai_hypothesis' as const,
+      confirmed_at: i.status === 'confirmed' ? nowIso() : null, payload: { kind: i.kind },
+    })));
+    if (!conf.ok) return conf;
     const evs = await mvpRepo.createMany('activity_events', deriveEvents(d).map(e => ({ idempotency_key: e.key, journey_id: jid, event_type: e.type, created_at: e.at, status: 'confirmed' as const, payload: e.payload })));
     if (!evs.ok) return evs;
     return { ok: true, data: true };

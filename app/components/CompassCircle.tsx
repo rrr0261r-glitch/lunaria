@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { writeNote } from '@/lib/journal/store';
 
 const SIZE = 360;
 const C = 180;
@@ -122,17 +123,13 @@ export function CompassCircle() {
 
   function save(nx: number, ny: number, color: string) {
     try {
-      const k = keyFor(new Date());
-      let existing: Record<string, unknown> = {};
-      try { existing = JSON.parse(localStorage.getItem(k) || '{}'); } catch {}
-      localStorage.setItem(k, JSON.stringify({
-        ...existing,
+      const saved = writeNote(keyFor(new Date()).replace('lunaria_note_', ''), {
         moodX: nx,
         moodY: ny,
         moodColor: color,
         moodText: inputText,
-        updatedAt: new Date().toISOString(),
-      }));
+      }, 'compass');
+      if (!saved) return;
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 2400);
     } catch {}

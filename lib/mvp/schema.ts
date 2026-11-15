@@ -140,8 +140,8 @@ export function parseReflectTurn(raw: unknown, execution: Execution): Result<{ i
 }
 
 const JUDGE = /(性格|タイプ|向いていない|向いている人|才能|能力が(高|低)|怠け|だらしな|意志が弱|本当は|心の底|内心|価値観は)/;
-export interface AiInsight { kind: InsightKind; text: string; evidence: { type: 'reflection' | 'task'; id: string }[] }
-export interface Rec { id: string; type: 'reflection' | 'task' }
+export interface AiInsight { kind: InsightKind; text: string; evidence: { type: 'reflection' | 'task' | 'journal'; id: string }[] }
+export interface Rec { id: string; type: 'reflection' | 'task' | 'journal' }
 
 /** My Evolution の仮説。根拠(実在する行動・記録)が必須。性格・能力の断定は却下。変化が無ければ空でよい */
 export function parseInsights(raw: unknown, records: Rec[]): Result<{ insights: AiInsight[]; note: string | null }> {
@@ -162,4 +162,19 @@ export function parseInsights(raw: unknown, records: Rec[]): Result<{ insights: 
   }
   const note = one(raw.note, 2, 160);
   return { ok: true, data: { insights: out, note: out.length === 0 ? (note ?? 'まだ、変化と言える記録は見つかっていません。') : null } };
+}
+
+// ───────── Phase 3: 別の見方を見る ─────────
+import { parsePerspectives as parseExplorePerspectives } from '@/lib/explore/schema';
+import type { Viewpoint } from './journey';
+
+/** 3〜4件の並列な見方(内面だけに偏らない)。「どれでもない/わからない/自分で書く」は画面側で必ず足す */
+export function parseJourneyPerspectives(raw: unknown): Result<{ viewpoint: Viewpoint; label: string }[]> {
+  const r = parseExplorePerspectives(raw);
+  if (!r.ok) return { ok: false, error: r.reason };
+  const out = r.data.slice(0, 4);
+  if (new Set(out.map(o => o.viewpoint)).size < 3) return { ok: false, error: '観点が偏っています' };
+  if (!out.some(o => o.viewpoint === 'situation' || o.viewpoint === 'environment' || o.viewpoint === 'relationship')) return { ok: false, error: '状況・環境・人間関係の観点がありません' };
+  if (out.some(o => JUDGE.test(o.label))) return { ok: false, error: '断定的な表現があります' };
+  return { ok: true, data: out };
 }

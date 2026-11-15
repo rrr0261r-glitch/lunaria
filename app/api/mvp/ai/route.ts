@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callAiJson } from '@/lib/mvp/ai';
 import { buildMvpPrompt, type MvpAction, type MvpContext } from '@/lib/mvp/prompts';
 import type { Result } from '@/lib/mvp/types';
-import { parseDiscovery, parseInsights, parsePlan, parseReflectTurn, parseRoutes, parseTurn } from '@/lib/mvp/schema';
+import { parseDiscovery, parseInsights, parseJourneyPerspectives, parsePlan, parseReflectTurn, parseRoutes, parseTurn } from '@/lib/mvp/schema';
+import { isMockMode } from '@/lib/ai/mode';
+import { requireUser } from '@/lib/ai/guard';
 import type { Execution, Level } from '@/lib/mvp/journey';
 
-const ACTIONS: MvpAction[] = ['explore_turn', 'discovery', 'future_turn', 'routes', 'plan', 'reflect_turn', 'insights'];
+const ACTIONS: MvpAction[] = ['explore_turn', 'discovery', 'future_turn', 'routes', 'plan', 'reflect_turn', 'insights', 'perspectives'];
 const LEVELS = ['own_pace', 'steady', 'serious'];
-const mockOn = () => process.env.MVP_MOCK === '1' || process.env.EXPLORE_MOCK === '1';
+// モック: MVP_MOCK=1 / LUNARIA_AI_MODE=mock / APIキー未設定 のとき(費用ゼロ。応答に mock:true を付け、画面で明示する)
 
 function userText(c: MvpContext) {
   return [...(c.messages ?? []).filter(m => m.role === 'user').map(m => m.content), ...(c.turns ?? []).map(t => t.answer), c.vision ?? ''].join('\n');
@@ -51,9 +53,21 @@ function mock(a: MvpAction, c: MvpContext): unknown {
   }
   if (a === 'insights') {
     const rec = (c.records ?? []).find(r => r.type === 'reflection' && !/未着手/.test(r.text));
-    return rec
-      ? { insights: [{ kind: 'change', text: '小さな一歩を実際に試す行動が記録に残っている', evidence: [{ id: rec.id }] }], note: '' }
-      : { insights: [], note: 'まだ、変化と言える記録は見つかっていません。' };
+    const jr = (c.records ?? []).find(r => r.type === 'journal');
+    const out = [
+      ...(rec ? [{ kind: 'change', text: '小さな一歩を実際に試す行動が記録に残っている', evidence: [{ id: rec.id }] }] : []),
+      ...(jr ? [{ kind: 'possibility', text: '日々の記録に書いた言葉が、いまの取り組みの手がかりになるかもしれない', evidence: [{ id: jr.id }] }] : []),
+    ];
+    return out.length ? { insights: out, note: '' } : { insights: [], note: 'まだ、変化と言える記録は見つかっていません。' };
+  }
+  if (a === 'perspectives') {
+    const t = (c.target ?? '').slice(0, 16);
+    return { options: [
+      { viewpoint: 'situation', label: `「${t}」は、いまの状況や時期の影響が大きいのかもしれない` },
+      { viewpoint: 'values', label: '大切にしたいことが2つあって、引っぱり合っているのかもしれない' },
+      { viewpoint: 'relationship', label: 'まわりの人の期待が、気持ちに影響しているのかもしれない' },
+      { viewpoint: 'body', label: '疲れや体調が、迷いを大きく感じさせているのかもしれない' },
+    ] };
   }
   return { intent: '望む理由を本人の言葉で整理したいので', question: 'その未来が叶ったとき、どんな気持ちでいたいですか？' };
 }
@@ -76,24 +90,36 @@ export async function POST(req: NextRequest) {
   if (!planOk) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   if (action === 'reflect_turn' && !(ctx.reflect && typeof ctx.reflect.taskTitle === 'string' && ['done', 'partial', 'not_started', 'other_action'].includes(ctx.reflect.execution)))
     return NextResponse.json({ error: 'bad_request' }, { status: 400 });
-  if (action === 'insights' && !(Array.isArray(ctx.records) && ctx.records.some(r => r.type === 'reflection') && ctx.records.length <= 80))
+  if (action === 'perspectives' && !(typeof ctx.target === 'string' && ctx.target.trim() && ctx.target.length <= 1000))
+    return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  if (action === 'insights' && !(Array.isArray(ctx.records) && ctx.records.length > 0 && ctx.records.length <= 80
+    && ctx.records.every(r => r && typeof r.id === 'string' && ['reflection', 'task', 'journal'].includes(r.type) && typeof r.text === 'string')))
     return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const parse = (raw: unknown): Result<unknown> =>
     action === 'discovery' ? parseDiscovery(raw, userText(ctx))
     : action === 'routes' ? parseRoutes(raw)
     : action === 'reflect_turn' ? parseReflectTurn(raw, ctx.reflect!.execution as Execution)
     : action === 'insights' ? parseInsights(raw, (ctx.records ?? []).map(r => ({ id: r.id, type: r.type })))
+    : action === 'perspectives' ? parseJourneyPerspectives(raw)
     : action === 'plan' ? parsePlan(raw, { today: ctx.today!, deadline: ctx.deadline!, weeklyHours: ctx.weeklyHours!, level: ctx.level as Level })
     : parseTurn(raw);
-  const result = mockOn()
+  const mocked = isMockMode();
+  // 実API(有料)を使うときだけ、ログイン済みユーザーからの呼び出しかを確かめる
+  let token: string | null = null;
+  if (!mocked) {
+    const g = await requireUser(req.headers.get('authorization'));
+    if (!g.ok) return NextResponse.json({ error: g.status === 401 ? 'unauthorized' : 'auth_unavailable' }, { status: g.status });
+    token = g.token;
+  }
+  const result = mocked
     ? parse(mock(action, ctx))
     : await callAiJson({
         action: `mvp_${action}`,
         prompt: buildMvpPrompt(action, ctx),
         parse,
-        accessToken: req.headers.get('authorization')?.replace(/^Bearer /, '') ?? null,
+        accessToken: token,
         maxTokens: 1200,
       });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.error === 'ai_unavailable' ? 503 : 502 });
-  return NextResponse.json({ action, data: result.data });
+  return NextResponse.json({ action, data: result.data, mock: mocked });
 }

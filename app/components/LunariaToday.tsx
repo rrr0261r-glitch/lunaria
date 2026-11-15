@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { EmotionCircle2, type EmotionPoint } from "./EmotionCircle2"
 import { SceneSelect, type Scene, getTimeOfDay } from "./SceneSelect"
+import { writeNote } from "@/lib/journal/store"
 
 
 function pad(n: number) { return String(n).padStart(2, '0') }
@@ -96,12 +97,19 @@ export function LunariaToday() {
   const keep = async () => {
   if (!hasText) return
   setPhase('placed')
-  
+  const body = text.trim()
+  // 既存の記録(暦の気づき・感謝など)は残したまま、今日の点と言葉だけ更新する
+  const persist = (p: EmotionPoint) => {
+    writeNote(keyFor(new Date()).replace('lunaria_note_', ''), {
+      moodX: p.x, moodY: p.y, moodColor: p.color, moodText: body,
+    }, 'today')
+  }
+
   try {
     const res = await fetch('/api/analyze-mood', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text.trim() }),
+      body: JSON.stringify({ text: body }),
     })
     const data = await res.json()
     const nx = Math.max(-0.95, Math.min(0.95, data.x ?? 0))
@@ -115,23 +123,12 @@ export function LunariaToday() {
       color,
     }
     setLatest(point)
-    
-    // localStorageに保存
-    try {
-      const k = keyFor(new Date())
-      localStorage.setItem(k, JSON.stringify({
-        moodX: nx,
-        moodY: ny,
-        moodColor: color,
-        moodText: text.trim(),
-        updatedAt: new Date().toISOString(),
-      }))
-    } catch {}
-    
+    persist(point)
   } catch {
-    // フォールバック
-    const point = readEmotion(text.trim(), countRef.current++)
+    // フォールバック(通信に失敗しても、書いた言葉は端末に保存する)
+    const point = readEmotion(body, countRef.current++)
     setLatest(point)
+    persist(point)
   }
 }
  

@@ -2,20 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from '../explore/explore.module.css';
-import { ai } from '@/lib/mvp/client';
+import { ai, AI_MOCK_EVENT } from '@/lib/mvp/client';
+import { PerspectivePanel } from './Perspectives';
+import { MOCK_NOTICE } from '@/lib/ai/mode';
 import { StrategyStage, PlanStage } from './StrategyPlan';
 import { CompassStage } from './Compass';
 import { ReflectStage, EvolutionStage } from './ReflectEvolution';
 import { drafts } from '@/lib/mvp/repository';
 import { syncDraft } from '@/lib/mvp/sync';
 import {
-  DKIND_LABELS, DKINDS, THEMES, confirmedFacts, newDraft, normalizeDraft, uid,
+  DKIND_LABELS, DKINDS, STAGES, THEMES, confirmedFacts, hasContent, newDraft, normalizeDraft, stagePrereq, suggestNext, uid,
   type DItem, type DKind, type Draft, type Stage,
 } from '@/lib/mvp/journey';
 import type { AiDiscoveryItem } from '@/lib/mvp/schema';
 
 const KEY = 'current';
-const STAGES: [Stage, string][] = [['explore', 'Explore'], ['discovery', 'Discovery'], ['future', 'Future'], ['strategy', 'Strategy'], ['plan', 'Plan'], ['compass', 'Compass'], ['reflect', 'Reflect'], ['evolution', 'Evolution']];
+/** 終えた・切り替えた Journey の保管庫(端末)。消さずに残し、いつでも再開できる */
+const ARCHIVE = 'archive';
+const STAGE_NAME = Object.fromEntries(STAGES) as Record<Stage, string>;
+type SyncState = 'local' | 'pending' | 'synced' | 'retry';
+const SYNC_LABEL: Record<SyncState, string> = { local: 'この端末に保存済み', pending: '同期待ち', synced: 'クラウドと同期済み', retry: '再試行が必要' };
 type Turn = { intent: string; question: string; ready?: boolean };
 
 export default function JourneyFlow() {
@@ -24,7 +30,11 @@ export default function JourneyFlow() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [local, setLocal] = useState(true);
-  const [cloud, setCloud] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const [cloud, setCloud] = useState<SyncState>('local');
+  const [retryTick, setRetryTick] = useState(0);
+  const [archive, setArchive] = useState<Draft[]>([]);
+  const [showArchive, setShowArchive] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [addKind, setAddKind] = useState<DKind>('wish');
@@ -32,20 +42,33 @@ export default function JourneyFlow() {
   const ready = useRef(false);
 
   useEffect(() => {
-    const t = setTimeout(() => { const saved = drafts.load<Draft>(KEY); setD(saved ? normalizeDraft(saved) : newDraft()); ready.current = true; }, 0);
+    const t = setTimeout(() => {
+      const saved = drafts.load<Draft>(KEY);
+      setD(saved ? normalizeDraft(saved) : newDraft());
+      setArchive((drafts.load<Draft[]>(ARCHIVE) ?? []).map(normalizeDraft));
+      ready.current = true;
+    }, 0);
     return () => clearTimeout(t);
   }, []);
 
-  // 端末に即保存 → すこし置いてクラウドへ同期(失敗しても入力は残る)
+  // 端末に即保存 → すこし置いてクラウドへ同期(失敗しても入力は残る。再試行できる)
   useEffect(() => {
-    if (!d || !ready.current) return;
+    if (!d || !ready.current || !hasContent(d)) return;
+    let alive = true;
+    const t0 = setTimeout(() => { if (alive) setCloud('pending'); }, 0);
     const t = setTimeout(async () => {
-      if (d.messages.length === 0 && !d.future.text) return;
       const r = await syncDraft(d);
-      setCloud(r.ok ? 'ok' : 'fail');
+      if (alive) setCloud(r.ok ? 'synced' : 'retry');
     }, 800);
-    return () => clearTimeout(t);
-  }, [d]);
+    return () => { alive = false; clearTimeout(t0); clearTimeout(t); };
+  }, [d, retryTick]);
+
+  // 通信が戻ったら自動で再送する
+  useEffect(() => {
+    const on = () => setRetryTick(n => n + 1);
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, []);
 
   const update = useCallback((fn: (x: Draft) => Draft) => {
     setD(prev => {
@@ -56,9 +79,54 @@ export default function JourneyFlow() {
     });
   }, []);
 
+  // モック応答(実際のAIではない)を受け取ったら記録し、画面に明示する
+  useEffect(() => {
+    const on = () => update(x => (x.mockUsed ? x : { ...x, mockUsed: true }));
+    window.addEventListener(AI_MOCK_EVENT, on);
+    return () => window.removeEventListener(AI_MOCK_EVENT, on);
+  }, [update]);
+
   if (!d) return <div className={s.wrap} />;
+
+  // ── 移動・休止・終了 ──
+  const go = (st: Stage) => update(x => ({ ...x, stage: st, guided: x.guided || st !== 'explore' }));
+  const saveArchive = (list: Draft[]) => { setArchive(list); return drafts.save(ARCHIVE, list); };
+  /** 決めずに終える: 今の Journey を保管庫に移し(消さない)、新しい Journey を始める */
+  const endUndecided = async () => {
+    const at = new Date().toISOString();
+    const ended: Draft = { ...d, endedAt: at, endReason: 'undecided', pausedAt: null, updatedAt: at };
+    if (!saveArchive([ended, ...archive.filter(a => a.id !== d.id)])) { setLocal(false); return; }
+    const fresh = newDraft();
+    setLocal(drafts.save(KEY, fresh));
+    setD(fresh); setConfirmEnd(false); setCloud('local');
+    void syncDraft(ended); // 終えたことをクラウドにも残す(失敗しても端末の保管庫に残る)
+  };
+  /** 保管庫の Journey を再開する。今の Journey に中身があれば入れ替えて保管庫へ(消さない) */
+  const reopen = (id: string) => {
+    const target = archive.find(a => a.id === id);
+    if (!target) return;
+    const rest = archive.filter(a => a.id !== id);
+    const list = hasContent(d) ? [{ ...d, pausedAt: d.pausedAt ?? new Date().toISOString() }, ...rest] : rest;
+    if (!saveArchive(list)) { setLocal(false); return; }
+    const next: Draft = { ...target, endedAt: null, endReason: null, pausedAt: null, updatedAt: new Date().toISOString() };
+    setLocal(drafts.save(KEY, next));
+    setD(next); setShowArchive(false);
+  };
+  const prereq = stagePrereq(d, d.stage);
+  const suggestions = d.guided ? [] : suggestNext(d);
+  const firstUser = (x: Draft) => x.messages.find(m => m.role === 'user')?.content ?? x.future.text ?? '';
   const lastAi = [...d.messages].reverse().find(m => m.role === 'ai');
   const lastIsAi = d.messages[d.messages.length - 1]?.role === 'ai';
+  const lastUser = [...d.messages].reverse().find(m => m.role === 'user');
+  /** 別の見方で選んだもの → Discovery のカード(AIの仮説のまま、本人が選んだので「承認済み」)。自分で書いたもの → 本人の言葉 */
+  const adoptToDiscovery = (x: Draft, picked: { label: string }[], own: string): Draft => ({
+    ...x,
+    discovery: [
+      ...x.discovery,
+      ...picked.map<DItem>(o => ({ id: uid('d'), kind: 'possibility', text: o.label.slice(0, 80), origin: 'ai_hypothesis', source: 'ai_hypothesis', quote: null, messageId: null, status: 'confirmed', edited: false })),
+      ...(own ? [{ id: uid('d'), kind: 'hesitation' as DKind, text: own.slice(0, 80), origin: 'statement' as const, source: 'user_statement' as const, quote: null, messageId: null, status: 'confirmed' as const, edited: false }] : []),
+    ],
+  });
 
   // ── Explore ──
   const send = async () => {
@@ -116,12 +184,39 @@ export default function JourneyFlow() {
   return (
     <div className={s.wrap}>
       <div className={s.inner}>
-        <div className={s.steps} style={{ flexWrap: 'wrap' }}>
-          {STAGES.map(([k, n], i) => <span key={k} className={k === d.stage ? s.on : ''}>{i > 0 ? '・' : ''}{n}</span>)}
+        <nav className={s.steps} style={{ flexWrap: 'wrap' }} aria-label="Journey の画面">
+          {STAGES.map(([k, n]) => (
+            <button key={k} type="button" className={`${s.stepBtn} ${k === d.stage ? s.on : ''}`} aria-current={k === d.stage ? 'step' : undefined} onClick={() => go(k)}>{n}</button>
+          ))}
+        </nav>
+        <div className={s.row} aria-live="polite">
+          <span className={s.badge} data-testid="save-state">保存状態: {local ? (hasContent(d) ? SYNC_LABEL[cloud] : SYNC_LABEL.local) : '端末に保存できていません'}</span>
+          {cloud === 'retry' && <button className={`${s.btn} ${s.ghost}`} onClick={() => setRetryTick(n => n + 1)}>もう一度同期する</button>}
         </div>
+        {d.mockUsed && <div className={s.mock} role="note">{MOCK_NOTICE}。APIキー未設定の開発モードで、質問や仮説は決まった型の例文です。</div>}
         {!local && <div className={s.err}>この端末に下書きを保存できませんでした。画面を閉じると内容が消えます。</div>}
-        {cloud === 'fail' && <div className={s.err}>クラウドへの保存に失敗しました(この端末には保存済みです)。ログインや通信を確認して、もう一度操作すると再送されます。</div>}
+        {cloud === 'retry' && <div className={s.err}>クラウドへの保存に失敗しました(この端末には保存済みです)。ログインや通信を確認して、もう一度操作すると再送されます。</div>}
         {err && <div className={s.err}>{err}</div>}
+
+        {d.pausedAt ? (
+          <div className={s.card}>
+            <strong>いまは休んでいます</strong>
+            <span className={s.small}>{STAGE_NAME[d.stage]} の途中で休みました({d.pausedAt.slice(0, 10)})。書いた内容はそのまま残っています。</span>
+            <div className={s.row}>
+              <button className={s.btn} onClick={() => update(x => ({ ...x, pausedAt: null }))}>再開する</button>
+            </div>
+          </div>
+        ) : prereq ? (
+          <div className={s.card}>
+            <strong>{STAGE_NAME[d.stage]}</strong>
+            <span className={s.small}>{prereq.need}</span>
+            <span className={s.note}>どの画面から始めても大丈夫です。全部の画面を通る必要はありません。</span>
+            <div className={s.row}>
+              <button className={s.btn} onClick={() => go(prereq.goto)}>{STAGE_NAME[prereq.goto]} を開く</button>
+              <button className={`${s.btn} ${s.ghost}`} onClick={() => go('explore')}>Explore で話す</button>
+            </div>
+          </div>
+        ) : (<>
 
         {d.stage === 'explore' && (
           <>
@@ -141,6 +236,11 @@ export default function JourneyFlow() {
             ))}
             {busy && <p className={s.lead}>考えています…</p>}
             {d.ready && <div className={s.card}><span className={s.small}>ここまでで、整理に進めそうです。もう少し話してもかまいません。</span></div>}
+            {!d.guided && d.messages.length === 0 && <p className={s.note}>はじめての方へ: まず Explore で話し、Discovery で言葉を整理します。上の画面名から、どこへでも自由に移動できます。</p>}
+            {lastUser && !busy && (
+              <PerspectivePanel d={d} update={update} stage="explore" target={lastUser.content} targetId={lastUser.id} setErr={setErr}
+                onAdopt={adoptToDiscovery} />
+            )}
             <textarea rows={5} value={input} onChange={e => setInput(e.target.value)} aria-label="あなたの言葉" placeholder={lastIsAi && lastAi ? '答える、または自由に書く' : 'いま頭にあることを自由に'} />
             <div className={s.row}>
               <button className={s.btn} disabled={busy || !input.trim()} onClick={send}>送る</button>
@@ -187,6 +287,9 @@ export default function JourneyFlow() {
                             <button className={`${s.btn} ${s.ghost}`} onClick={() => { setEditId(i.id); setEditText(i.text); }}>編集</button>
                             <button className={`${s.btn} ${s.ghost}`} onClick={() => setItem(i.id, { status: 'deleted' })}>削除</button>
                           </div>
+                          {(k === 'hesitation' || k === 'unconfirmed') && (
+                            <PerspectivePanel d={d} update={update} stage="discovery" target={i.text} targetId={i.id} setErr={setErr} onAdopt={adoptToDiscovery} />
+                          )}
                         </>
                       )}
                     </div>
@@ -257,6 +360,42 @@ export default function JourneyFlow() {
         {d.stage === 'compass' && <CompassStage d={d} update={update} setErr={setErr} />}
         {d.stage === 'reflect' && <ReflectStage d={d} update={update} setErr={setErr} />}
         {d.stage === 'evolution' && <EvolutionStage d={d} update={update} setErr={setErr} />}
+
+        {suggestions.length > 0 && (
+          <div className={s.card}>
+            <strong>次に開けそうな画面</strong>
+            <span className={s.note}>提案です。選ばなくても、別の画面に移っても大丈夫です。</span>
+            <div className={s.row}>
+              {suggestions.map(st => <button key={st} className={`${s.btn} ${s.ghost}`} onClick={() => go(st)}>{STAGE_NAME[st]} へ</button>)}
+            </div>
+          </div>
+        )}
+        </>)}
+
+        <div className={s.card}>
+          <strong>この Journey を</strong>
+          <div className={s.row}>
+            {!d.pausedAt && <button className={`${s.btn} ${s.ghost}`} disabled={!hasContent(d)} onClick={() => update(x => ({ ...x, pausedAt: new Date().toISOString() }))}>いったん休む</button>}
+            {!confirmEnd
+              ? <button className={`${s.btn} ${s.ghost}`} disabled={!hasContent(d)} onClick={() => setConfirmEnd(true)}>決めずに終える</button>
+              : <>
+                  <span className={s.small}>何も決めずに終えて、新しく始めます。ここまでの記録は消えずに「これまでの Journey」に残ります。</span>
+                  <button className={s.btn} onClick={endUndecided}>終えて保管する</button>
+                  <button className={`${s.btn} ${s.ghost}`} onClick={() => setConfirmEnd(false)}>やめる</button>
+                </>}
+          </div>
+          <span className={s.note}>書いた内容は自動で保存されます。決めることは求めません。</span>
+          {archive.length > 0 && (
+            <button className={`${s.btn} ${s.ghost}`} aria-expanded={showArchive} onClick={() => setShowArchive(v => !v)}>これまでの Journey({archive.length})</button>
+          )}
+          {showArchive && archive.map(a => (
+            <div key={a.id} className={s.item}>
+              <div className={s.small}>{a.createdAt.slice(0, 10)} 開始 ・ {a.endedAt ? `${a.endedAt.slice(0, 10)} ${a.endReason === 'undecided' ? '決めずに終えた' : '終えた'}` : '休止中'}</div>
+              <div className={s.itemText}>{firstUser(a).slice(0, 60) || '(まだ言葉はありません)'}</div>
+              <div className={s.row}><button className={`${s.btn} ${s.ghost}`} onClick={() => reopen(a.id)}>再開する</button></div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

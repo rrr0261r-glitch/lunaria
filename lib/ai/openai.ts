@@ -2,11 +2,13 @@
 // キー・モデル・タイムアウト・エラー分類はここだけに持つ。各 route はこの関数を呼ぶ。
 // OPENAI_API_KEY は NEXT_PUBLIC_ を付けない(ブラウザに出さない)。
 import OpenAI from 'openai';
+import { resolveAiMode } from './mode';
 
 /** モデル名は環境変数で切り替える(未設定時の既定。公式の最新名を確認して変更すること) */
 export const DEFAULT_MODEL = 'gpt-5.6-terra';
 export const aiModel = () => process.env.OPENAI_MODEL || DEFAULT_MODEL;
-export const aiAvailable = () => Boolean(process.env.OPENAI_API_KEY);
+/** 実APIを呼んでよい状態か(モード判定は lib/ai/mode.ts に一元化) */
+export const aiAvailable = () => resolveAiMode().mode === 'openai';
 
 export type AiErrorKind = 'ai_unavailable' | 'timeout' | 'refusal' | 'empty' | 'api_error';
 

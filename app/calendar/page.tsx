@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { writeNote } from '@/lib/journal/store'
 import { getMonthEvents, isFullMoonDay, isNewMoonDay, findPrecedingNewMoon, type MonthEvent } from '@/lib/astro'
 
 const MONTHS_JP = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月']
@@ -80,9 +81,10 @@ export default function CalendarPage() {
 
   const saveNote = () => {
     if (!sel) return
-    const note: Note = { kidzuki, emotion, karada, kansha, negai }
-    localStorage.setItem(`lunaria_note_${sel}`, JSON.stringify(note))
-    setNotes(prev => ({ ...prev, [sel]: note }))
+    // 「今日」で置いた気分の点などは消さずに、暦の項目だけ更新する
+    const saved = writeNote(sel, { kidzuki, emotion, karada, kansha, negai }, 'calendar')
+    if (!saved) return
+    setNotes(prev => ({ ...prev, [sel]: saved as Note }))
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }

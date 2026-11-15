@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import s from './explore.module.css';
+import { authHeader } from '@/lib/mvp/client';
 import { localExploreRepository as repo, latestUnfinished } from '@/lib/explore/storage';
 import { buildContext, createSession, newId, nowIso, shuffle, userCorpus, withLog, activeOrganize } from '@/lib/explore/session';
 import {
@@ -31,7 +32,7 @@ async function callAi<A extends keyof AiResult>(action: A, session: ExploreSessi
   try {
     const res = await fetch('/api/explore', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
       body: JSON.stringify({ action, context: buildContext(session) }),
     });
     if (!res.ok) return null;
