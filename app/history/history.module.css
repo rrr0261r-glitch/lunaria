@@ -1,0 +1,29 @@
+/* Phase 4: 記録(本人の原文)と AI の解釈を、見た目で区別する */
+.subnav { display: flex; gap: 6px; flex-wrap: wrap; }
+.subnav a { min-height: 40px; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 12px; color: #6b7a6c; text-decoration: none; border: 1px solid transparent; }
+.subnav a[aria-current='page'] { color: #3d4a3f; font-weight: 600; border-color: rgba(90,110,92,.45); background: rgba(255,255,255,.6); }
+
+/* 本人の言葉: 実線の左罫 */
+.record { border-left: 3px solid #7f967f; background: rgba(255,255,255,.75); border-radius: 4px 12px 12px 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 16px; }
+.recordText { font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.partLabel { font-size: 10px; color: #8a9a8b; letter-spacing: .05em; }
+.selected { box-shadow: 0 0 0 2px #7f967f; }
+
+/* AI の解釈(仮説): 点線の枠・別の地色 */
+.ai { border: 1px dashed #c9b27a; background: #faf5e8; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 16px; }
+.aiText { font-size: 14px; line-height: 1.8; color: #4f4630; overflow-wrap: anywhere; }
+.aiOriginal { font-size: 11px; color: #8a7a55; line-height: 1.7; }
+
+.meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11px; color: #7d8c7e; }
+.badgeOwn { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: #dfe9dc; color: #3f5a42; }
+.badgeAi { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: #efe6d2; color: #7a6a3f; }
+.badgeMuted { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: #ecebe6; color: #6f6f66; }
+.link { font-size: 12px; color: #4a5a4c; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 32px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid rgba(120,140,120,.3); color: #4a5a4c; text-decoration: none; }
+.period { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px dashed rgba(120,140,120,.25); }
+.period:first-of-type { border-top: none; }
+.periodHead { font-size: 12px; color: #5d6d5f; display: flex; gap: 8px; align-items: baseline; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.select { min-height: 44px; border-radius: 12px; border: 1px solid rgba(120,140,120,.35); background: rgba(255,255,255,.8); padding: 0 10px; font: inherit; font-size: 13px; color: inherit; }
+.search { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid rgba(120,140,120,.35); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; background: rgba(255,255,255,.8); color: inherit; }

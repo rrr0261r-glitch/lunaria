@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import s from '../explore/explore.module.css';
 import { ai, AI_MOCK_EVENT } from '@/lib/mvp/client';
 import { PerspectivePanel } from './Perspectives';
@@ -214,6 +215,7 @@ export default function JourneyFlow() {
             <div className={s.row}>
               <button className={s.btn} onClick={() => go(prereq.goto)}>{STAGE_NAME[prereq.goto]} を開く</button>
               <button className={`${s.btn} ${s.ghost}`} onClick={() => go('explore')}>Explore で話す</button>
+              {(d.stage === 'reflect' || d.stage === 'evolution') && <Link className={`${s.btn} ${s.ghost}`} href="/history/reflect">記録全体から振り返る</Link>}
             </div>
           </div>
         ) : (<>

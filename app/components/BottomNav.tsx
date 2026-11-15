@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/calendar',   label: '暦',     en: 'CALENDAR', mark: '◐' },
   { href: '/fortune',    label: '星読み', en: 'FORTUNE', mark: '✦' },
   { href: '/reflection', label: '振り返り', en: 'REFLECT', mark: '◇' },
+  { href: '/history',    label: '記録',   en: 'HISTORY', mark: '◎' },
   { href: '/journey',    label: '旅路',   en: 'JOURNEY', mark: '☽' },
 ];
 

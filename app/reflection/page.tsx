@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { relative } from 'path';
 
@@ -79,7 +80,7 @@ export default function ReflectionPage() {
 
   async function handleAnalyze() {
     if (!star) {
-      setError('まず鑑定を受けて、あなたの民を知ってから振り返ってみてください');
+      setError('この「月の振り返り」は星の観点も使うため、鑑定の結果が必要です。占星術を使わずに振り返るなら、上の「これまでの記録から振り返る」を使えます。');
       return;
     }
     if (entries.length === 0) {
@@ -177,6 +178,12 @@ export default function ReflectionPage() {
           textAlign: 'center', lineHeight: 1.9, marginBottom: 36,
         }}>
           書きためた言葉を、4つの観点から読み解きます
+        </p>
+        {/* Phase 4: 占星術は任意。生年月日なしで使える振り返りへの入口 */}
+        <p style={{ textAlign: 'center', fontSize: 12, marginTop: -24, marginBottom: 32 }}>
+          <Link href="/history/reflect" style={{ color: '#5A5142', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+            占星術を使わずに、これまでの記録から振り返る
+          </Link>
         </p>
 
         {/* 月送りナビ */}

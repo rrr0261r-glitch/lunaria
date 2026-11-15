@@ -6,8 +6,10 @@ import { parseDiscovery, parseInsights, parseJourneyPerspectives, parsePlan, par
 import { isMockMode } from '@/lib/ai/mode';
 import { requireUser } from '@/lib/ai/guard';
 import type { Execution, Level } from '@/lib/mvp/journey';
+import { discoverFindings, reflectView } from '@/lib/history/analyze';
+import { parseHistoryFindings, parseHistoryReflect } from '@/lib/history/schema';
 
-const ACTIONS: MvpAction[] = ['explore_turn', 'discovery', 'future_turn', 'routes', 'plan', 'reflect_turn', 'insights', 'perspectives'];
+const ACTIONS: MvpAction[] = ['explore_turn', 'discovery', 'future_turn', 'routes', 'plan', 'reflect_turn', 'insights', 'perspectives', 'history_reflect', 'history_discover'];
 const LEVELS = ['own_pace', 'steady', 'serious'];
 // モック: MVP_MOCK=1 / LUNARIA_AI_MODE=mock / APIキー未設定 のとき(費用ゼロ。応答に mock:true を付け、画面で明示する)
 
@@ -60,6 +62,12 @@ function mock(a: MvpAction, c: MvpContext): unknown {
     ];
     return out.length ? { insights: out, note: '' } : { insights: [], note: 'まだ、変化と言える記録は見つかっていません。' };
   }
+  // Phase 4: 決定的なルールベース(lib/history/analyze.ts)。根拠は本人の原文から切り出す
+  if (a === 'history_reflect') {
+    const v = reflectView(c.now ?? '', c.history ?? []);
+    return { hypothesis: v.hypothesis, question: v.question };
+  }
+  if (a === 'history_discover') return { findings: discoverFindings(c.history ?? [], c.avoidKeys ?? []) };
   if (a === 'perspectives') {
     const t = (c.target ?? '').slice(0, 16);
     return { options: [
@@ -95,7 +103,17 @@ export async function POST(req: NextRequest) {
   if (action === 'insights' && !(Array.isArray(ctx.records) && ctx.records.length > 0 && ctx.records.length <= 80
     && ctx.records.every(r => r && typeof r.id === 'string' && ['reflection', 'task', 'journal'].includes(r.type) && typeof r.text === 'string')))
     return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  const hist = ctx.history;
+  const histOk = Array.isArray(hist) && hist.length <= 80
+    && hist.every(r => r && typeof r.id === 'string' && r.id.length <= 200 && typeof r.date === 'string' && typeof r.text === 'string' && r.text.length <= 2000);
+  if (action === 'history_reflect' && !(typeof ctx.now === 'string' && ctx.now.trim() && ctx.now.length <= 4000 && histOk))
+    return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  if (action === 'history_discover' && !(histOk && hist!.length > 0 && (ctx.avoidKeys ?? []).every(k => typeof k === 'string')))
+    return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const parse = (raw: unknown): Result<unknown> =>
+    action === 'history_reflect' ? parseHistoryReflect(raw, hist ?? [])
+    : action === 'history_discover' ? parseHistoryFindings(raw, hist ?? [], ctx.avoidKeys ?? [])
+    :
     action === 'discovery' ? parseDiscovery(raw, userText(ctx))
     : action === 'routes' ? parseRoutes(raw)
     : action === 'reflect_turn' ? parseReflectTurn(raw, ctx.reflect!.execution as Execution)

@@ -16,6 +16,7 @@ AI はモック(費用なし)、Supabase は通信を横取りして検証する
     pip install playwright && python -m playwright install chromium
     NEXT_PUBLIC_SUPABASE_URL=http://x.test NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy OPENAI_API_KEY= npx next build
     MVP_MOCK=1 OPENAI_API_KEY= NEXT_PUBLIC_SUPABASE_URL=http://x.test NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npx next start -p 3112
+    python tests/history-p4.e2e.py      # Phase 4 仕様書: 記録の統合・Reflect・Evolution・Discovery(完了条件1〜12)
     python tests/mvp-phase7.e2e.py      # 自由移動・休止/終了・別の見方・Journal回帰・根拠・モバイル
     python tests/mvp-phase6.e2e.py      # 統合(AI失敗・モバイル幅も) → <一時フォルダ>/mvp_posts.json を出力
     node tests/db/replay.test.mjs       # その保存データを本物のスキーマ+RLSに流し込む

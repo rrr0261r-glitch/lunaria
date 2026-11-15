@@ -1,4 +1,4 @@
-export type MvpAction = 'explore_turn' | 'discovery' | 'future_turn' | 'routes' | 'plan' | 'reflect_turn' | 'insights' | 'perspectives';
+export type MvpAction = 'explore_turn' | 'discovery' | 'future_turn' | 'routes' | 'plan' | 'reflect_turn' | 'insights' | 'perspectives' | 'history_reflect' | 'history_discover';
 
 export interface MvpContext {
   theme?: string | null;
@@ -13,6 +13,12 @@ export interface MvpContext {
   target?: string;
   today?: string; deadline?: string; level?: string; weeklyHours?: number; goal?: string;
   route?: { title: string; policy: string; milestones: string[]; period: string; burden: string };
+  /** Phase 4: いまの気持ち(Reflect) */
+  now?: string;
+  /** Phase 4: 本人の記録(原文。Journal / Journey / Reflect) */
+  history?: { id: string; date: string; text: string }[];
+  /** Phase 4: 提示済み・却下済みの候補(再提案しない) */
+  avoidKeys?: string[];
 }
 
 const COMMON = `あなたは LUNARIA の聞き役です。
@@ -23,6 +29,9 @@ const COMMON = `あなたは LUNARIA の聞き役です。
 
 const conv = (c: MvpContext) =>
   (c.messages ?? []).map(m => `${m.role === 'user' ? '本人' : 'AI'}: ${m.content}`).join('\n');
+
+const histLines = (c: MvpContext) =>
+  (c.history ?? []).map(r => `- id=${r.id} (${r.date}) ${r.text.split('\n').join(' / ')}`).join('\n');
 
 export function buildMvpPrompt(a: MvpAction, c: MvpContext): string {
   switch (a) {
@@ -124,6 +133,35 @@ ${r.turns.map(x => `Q: ${x.question}\nA: ${x.answer}`).join('\n') || '(なし)'}
 ${(c.records ?? []).map(r => `- id=${r.id} (${r.type}) ${r.text}`).join('\n')}
 
 形式: {"insights":[{"kind":"change","text":"…","evidence":[{"id":"…"}]}],"note":""}`;
+    case 'history_reflect':
+      return `${COMMON}
+
+本人が「いまの気持ち」を書き、過去の本人の記録と見比べようとしている。
+- 過去の記録の中から、いまの言葉とつながりのありそうな部分を1つ選び、見比べた「仮説」を hypothesis.text に書く(200字以内)。
+- hypothesis.evidence には、根拠の記録の id と、その記録の原文からそのまま切り出した quote を入れる。原文に無い言葉を quote にしない。
+- 記録にない心理・動機・出来事を創作しない。「あなたはこういう人」と断定しない。変化を成長・後退・正解・不正解で評価しない。
+- つながりが見つからなければ hypothesis は null にする。
+- 問いは最大1つ(question)。不要なら null。
+
+【いまの気持ち】
+${c.now ?? ''}
+【過去の記録】
+${histLines(c) || '(なし)'}
+
+形式: {"hypothesis":{"text":"…かもしれません","evidence":[{"id":"…","quote":"…"}]},"question":{"intent":"…を知りたいので","question":"…？"}}`;
+    case 'history_discover':
+      return `${COMMON}
+
+本人の記録から、(a) くり返し出てくる言葉やテーマ(theme)、(b) 向きの違う気持ちが並んでいるところ(tension)の「候補」を出す。これは仮説で、確かめるのは本人。
+- 各候補に、根拠の記録の id と、その原文からそのまま切り出した quote を付ける。theme は2つ以上の記録が根拠に必要。
+- 記録にない心理・動機を創作しない。回数の多さを重要さとして扱わない。断定・評価(成長/後退/正解)をしない。
+- key は「theme:言葉」「tension:言葉」の形。次のキーは出さない: ${(c.avoidKeys ?? []).join(', ') || '(なし)'}
+- 根拠が足りなければ findings を空にする。最大8件。
+
+【記録】
+${histLines(c)}
+
+形式: {"findings":[{"kind":"theme","key":"theme:…","text":"…かもしれません","evidence":[{"id":"…","quote":"…"}]}]}`;
     case 'perspectives':
       return `${COMMON}
 

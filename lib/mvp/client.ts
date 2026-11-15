@@ -14,6 +14,11 @@ export async function authHeader(): Promise<Record<string, string>> {
 
 /** サーバーの AI ルートを呼ぶ。失敗したら null(呼び出し側が入力を保ったまま案内する) */
 export async function ai<T>(action: string, context: unknown): Promise<T | null> {
+  return (await aiMeta<T>(action, context))?.data ?? null;
+}
+
+/** ai() と同じ。応答がモック(実際のAIではない)だったかも返す */
+export async function aiMeta<T>(action: string, context: unknown): Promise<{ data: T; mock: boolean } | null> {
   try {
     const res = await fetch('/api/mvp/ai', {
       method: 'POST',
@@ -23,7 +28,7 @@ export async function ai<T>(action: string, context: unknown): Promise<T | null>
     if (!res.ok) return null;
     const body = (await res.json()) as { data: T; mock?: boolean };
     if (body.mock && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(AI_MOCK_EVENT));
-    return body.data;
+    return { data: body.data, mock: !!body.mock };
   } catch { return null; }
 }
 

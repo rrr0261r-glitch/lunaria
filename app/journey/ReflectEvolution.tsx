@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import s from '../explore/explore.module.css';
 import { ai, todayStr } from '@/lib/mvp/client';
 import {
@@ -59,6 +60,7 @@ export function ReflectStage({ d, update, setErr }: Props) {
     <>
       <h1>振り返り</h1>
       <p className={s.lead}>できたことも、できなかったことも、そのまま記録できます。簡単な記録だけで終えて大丈夫です。</p>
+      <p className={s.note}>Journal や過去の Journey も含めて振り返るなら <Link href="/history/reflect">記録全体から振り返る</Link></p>
 
       {last && (
         <div className={s.card}>
@@ -183,6 +185,7 @@ export function EvolutionStage({ d, update, setErr }: Props) {
     <>
       <h1>My Evolution</h1>
       <p className={s.lead}>あなたの実際の行動と記録を、時間の順に並べています。</p>
+      <p className={s.note}>Journal を含めた、気持ちの言葉や願い・制約の移り変わりは <Link href="/history/evolution">記録全体の Evolution</Link></p>
       <div className={s.card}>
         <strong>行動の履歴</strong>
         {timeline.length === 0 && <span className={s.small}>まだ記録がありません</span>}

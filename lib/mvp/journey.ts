@@ -141,7 +141,7 @@ export function stagePrereq(d: Draft, st: Stage): { need: string; goto: Stage } 
     case 'strategy': return d.future.text.trim() ? null : { need: '望む未来(Future)を書くと、実現ルートを比べられます。', goto: 'future' };
     case 'plan': return d.strategy.selectedId ? null : { need: 'ルート(Strategy)を1つ選ぶと、行動計画を作れます。', goto: 'strategy' };
     case 'compass': return d.plan.status === 'confirmed' ? null : { need: '行動計画(Plan)を確定すると、ここに今の優先事項が並びます。', goto: 'plan' };
-    case 'reflect': return d.plan.tasks.length > 0 ? null : { need: '振り返る行動(Plan のタスク)がまだありません。Journal の記録は Evolution で根拠として使えます。', goto: 'plan' };
+    case 'reflect': return d.plan.tasks.length > 0 ? null : { need: '振り返る行動(Plan のタスク)がまだありません。Journal・Journey の記録全体からの振り返りは、下の「記録全体から振り返る」からいつでもできます。', goto: 'plan' };
     default: return null;
   }
 }
