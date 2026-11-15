@@ -1,4 +1,6 @@
 'use client';
+import { authHeader } from '@/lib/mvp/client';
+import { scopedStorage } from '@/lib/account/scope';
 import { useEffect, useRef, useState } from 'react';
 import { writeNote } from '@/lib/journal/store';
 
@@ -36,11 +38,11 @@ export function CompassCircle() {
       const todayKey = keyFor(now);
       const stars: Star[] = [];
 
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      for (let i = 0; i < scopedStorage().length; i++) {
+        const k = scopedStorage().key(i);
         if (!k || !k.startsWith(prefix)) continue;
         try {
-          const obj = JSON.parse(localStorage.getItem(k) || '{}');
+          const obj = JSON.parse(scopedStorage().getItem(k) || '{}');
           if (typeof obj.moodX !== 'number' || typeof obj.moodY !== 'number') continue;
           const x = C + obj.moodX * R;
           const y = C + obj.moodY * R;
@@ -86,7 +88,7 @@ export function CompassCircle() {
     try {
       const res = await fetch('/api/analyze-mood', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
         body: JSON.stringify({ text: inputText }),
       });
       const data = await res.json();

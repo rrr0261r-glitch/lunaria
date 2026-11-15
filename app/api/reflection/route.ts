@@ -1,3 +1,4 @@
+import { authorizeAi, readJsonBody, safeErrorKind } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -24,15 +25,18 @@ interface DiaryEntry {
 }
 
 export async function POST(req: NextRequest) {
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.res;
   try {
-    const body = await req.json();
+    const body = read.body;
     const { star, yearMonth, entries } = body as {
       star: string;
       yearMonth: string;
       entries: DiaryEntry[];
     };
 
-    if (!star || !TYPE_PROMPTS[star] || !entries || entries.length === 0) {
+    const tooBig = !Array.isArray(entries) || entries.length > 31 || entries.some(e => !e || Object.values(e).some(v => typeof v === 'string' && v.length > 4000));
+    if (!star || !TYPE_PROMPTS[star] || !entries || entries.length === 0 || tooBig) {
       return NextResponse.json({ error: 'invalid input' }, { status: 400 });
     }
 
@@ -78,13 +82,16 @@ ${entriesText}
 }
 `;
 
+    const auth = await authorizeAi(req);
+    if (!auth.ok) return auth.res;
+    if (auth.mocked) return NextResponse.json({ error: 'ai_unavailable', mock: true }, { status: 503 });
     const { text } = await generateText({ system: systemPrompt, prompt: userPrompt, maxTokens: 2048 });
     const parsed = extractJson(text);
     if (parsed === null) throw new Error('bad_json');
 
     return NextResponse.json(parsed);
   } catch (err) {
-    console.error(err);
+    console.error('[reflection] failed', safeErrorKind(err)); // 日記の本文はログに出さない
     return NextResponse.json({ error: 'generation failed' }, { status: 500 });
   }
 }

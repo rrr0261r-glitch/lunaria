@@ -1,5 +1,6 @@
 'use client'
 
+import { scopedStorage } from '@/lib/account/scope'
 import { useState, useEffect, useMemo } from 'react'
 import { writeNote } from '@/lib/journal/store'
 import { getMonthEvents, isFullMoonDay, isNewMoonDay, findPrecedingNewMoon, type MonthEvent } from '@/lib/astro'
@@ -55,12 +56,12 @@ export default function CalendarPage() {
   // localStorage から読み込み
   useEffect(() => {
     const all: Record<string, Note> = {}
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
+    for (let i = 0; i < scopedStorage().length; i++) {
+      const key = scopedStorage().key(i)
       if (key?.startsWith('lunaria_note_')) {
         try {
           const ds = key.replace('lunaria_note_', '')
-          all[ds] = JSON.parse(localStorage.getItem(key) || '{}')
+          all[ds] = JSON.parse(scopedStorage().getItem(key) || '{}')
         } catch {}
       }
     }

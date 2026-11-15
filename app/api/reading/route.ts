@@ -1,3 +1,4 @@
+import { authorizeAi, readJsonBody, safeErrorKind } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
@@ -45,8 +46,10 @@ function getMonthlyAstro() {
 }
 
 export async function POST(req: NextRequest) {
+  const read = await readJsonBody(req, 20_000);
+  if (!read.ok) return read.res;
   try {
-    const body = await req.json();
+    const body = read.body;
     const {
       star, subStar, hiddenStar, destinyNumber, soulAge, element,
       userId, birthInfo,
@@ -171,6 +174,10 @@ ${astro.theme}
 }
 `;
 
+    // キャッシュが無いときだけ AI を使う。実APIはログイン確認と回数制限のあとで
+    const auth = await authorizeAi(req);
+    if (!auth.ok) return auth.res;
+    if (auth.mocked) return NextResponse.json({ error: 'ai_unavailable', mock: true }, { status: 503 });
     const { text } = await generateText({ system: systemPrompt, prompt: userPrompt, maxTokens: 2048 });
     const parsed = extractJson(text);
     if (parsed === null) throw new Error('bad_json');
@@ -186,7 +193,7 @@ ${astro.theme}
 
     return NextResponse.json(parsed);
   } catch (err) {
-    console.error(err);
+    console.error('[reading] failed', safeErrorKind(err)); // 本文・生年月日はログに出さない
     return NextResponse.json({ error: 'generation failed' }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { authorizeAi, safeErrorKind } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
@@ -70,6 +71,10 @@ ${astroText}
 }
 `;
 
+    // キャッシュが無いときだけ AI を使う。実APIはログイン確認と回数制限のあとで
+    const auth = await authorizeAi(req);
+    if (!auth.ok) return auth.res;
+    if (auth.mocked) return NextResponse.json({ error: 'ai_unavailable', mock: true }, { status: 503 });
     const { text } = await generateText({ system: systemPrompt, prompt: userPrompt, maxTokens: 512 });
     const parsed = extractJson(text);
     if (parsed === null) throw new Error('bad_json');
@@ -85,7 +90,7 @@ ${astroText}
 
     return NextResponse.json(result);
   } catch (err) {
-    console.error(err);
+    console.error('[daily] failed', safeErrorKind(err)); // 本文・プロンプトはログに出さない
     return NextResponse.json({ error: 'generation failed' }, { status: 500 });
   }
 }

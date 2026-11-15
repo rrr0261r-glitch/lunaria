@@ -1,6 +1,6 @@
 import { isQuoteOf } from '@/lib/explore/schema';
 import { parseQuestion } from '@/lib/explore/schema';
-import { DKINDS, type DKind } from './journey';
+import { isDKind, type DKind } from './journey';
 import type { Result } from './types';
 
 const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -21,17 +21,20 @@ export function parseDiscovery(raw: unknown, userText: string): Result<AiDiscove
   const out: AiDiscoveryItem[] = [];
   const per: Record<string, number> = {};
   for (const it of raw.items) {
-    if (!isRec(it) || typeof it.kind !== 'string' || !(DKINDS as string[]).includes(it.kind)) continue;
+    if (!isRec(it) || !isDKind(it.kind)) continue;
+    // 旧 ID(possibility)で返ってきたら、AIの仮説として「空白」に入れる
+    const kind: DKind = it.kind === 'possibility' ? 'unconfirmed' : it.kind;
+    const legacy = it.kind === 'possibility';
     const text = typeof it.text === 'string' ? it.text.trim() : '';
     if (text.length < 1 || text.length > 80) continue;
-    per[it.kind] = (per[it.kind] ?? 0) + 1;
-    if (per[it.kind] > 4) continue;
+    per[kind] = (per[kind] ?? 0) + 1;
+    if (per[kind] > 4) continue;
     let origin: AiDiscoveryItem['origin'] = it.origin === 'statement' || it.origin === 'summary' ? it.origin : 'ai_hypothesis';
     let quote: string | null = null;
     if (typeof it.quote === 'string' && it.quote.trim() && isQuoteOf(it.quote.trim(), userText)) quote = it.quote.trim();
     if (origin === 'statement' && !quote) origin = 'ai_hypothesis';
-    if (it.kind === 'possibility') origin = 'ai_hypothesis';
-    out.push({ kind: it.kind as DKind, text, origin, quote });
+    if (legacy) origin = 'ai_hypothesis';
+    out.push({ kind, text, origin, quote });
     if (out.length >= 16) break;
   }
   if (out.length === 0) return { ok: false, error: '項目がありません' };

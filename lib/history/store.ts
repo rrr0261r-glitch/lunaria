@@ -5,12 +5,14 @@ import { listNotes, readLog } from '@/lib/journal/store';
 import { normalizeDraft, uid, newDraft, type DItem, type DKind, type Draft } from '@/lib/mvp/journey';
 import { cardsOf, fromJournal, fromJourney, fromReflect, type CardEntry, type HistoryRecord, type ReflectEntry } from './model';
 import type { Hypothesis } from './hypotheses';
+import { scopedStorage } from '@/lib/account/scope';
 
 export const H_PREFIX = 'lunaria_history_v1:';
 const JOURNEY_DRAFT = 'lunaria_mvp_draft_v1:';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
-const ls = (): Store | null => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
+/** いまの持ち主(アカウント)の保存領域 */
+const ls = (): Store | null => { try { return typeof window !== 'undefined' ? scopedStorage() : null; } catch { return null; } };
 
 function load<T>(key: string, fallback: T, st: Store | null = ls()): T {
   if (!st) return fallback;

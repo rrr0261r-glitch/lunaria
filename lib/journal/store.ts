@@ -10,7 +10,9 @@ export const NOTE_PREFIX = 'lunaria_note_';
 /** 変更履歴。NOTE_PREFIX で始めない(一覧の読み込みに混ざらないように) */
 export const LOG_PREFIX = 'lunaria_journal_log_v1:';
 
-export type JournalSource = 'today' | 'calendar' | 'compass' | 'migration';
+import { scopedStorage } from '@/lib/account/scope';
+
+export type JournalSource = 'today' | 'calendar' | 'compass' | 'migration' | 'sync' | 'adopt';
 
 export interface JournalNote {
   moodX?: number; moodY?: number; moodColor?: string; moodText?: string;
@@ -22,8 +24,9 @@ export interface JournalNote {
 export interface JournalRevision { at: string; source: JournalSource; before: JournalNote | null; after: JournalNote }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
+/** いまの持ち主(アカウント)の保存領域。ほかのアカウントの記録は見えない(lib/account/scope.ts) */
 const store = (): Store | null => {
-  try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
+  try { return typeof window !== 'undefined' ? scopedStorage() : null; } catch { return null; }
 };
 
 export const noteKey = (date: string) => `${NOTE_PREFIX}${date}`;

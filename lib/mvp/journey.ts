@@ -11,13 +11,27 @@ export const TASK_STATE_LABELS: Record<TaskState, string> = { todo: '未着手',
 export type Level = 'own_pace' | 'steady' | 'serious';
 export const LEVEL_LABELS: Record<Level, string> = { own_pace: '自分のペースで', steady: '着実に進みたい', serious: '本格的に挑戦したい' };
 export const LEVEL_FACTOR: Record<Level, number> = { own_pace: 0.5, steady: 0.7, serious: 0.9 };
-export type DKind = 'wish' | 'constraint' | 'hesitation' | 'unconfirmed' | 'possibility';
+/**
+ * Discovery の5分類(正式名称: 願い / 制約 / 詰み / 天秤 / 空白)。
+ * 内部 ID は過去の記録・DB と互換のまま: hesitation=詰み, unconfirmed=空白, tradeoff=天秤(Phase 5 で追加)。
+ * possibility(旧「可能性の仮説」)は過去の記録にだけ残る旧 ID。表示上は「空白」にまとめる(保存値は変えない)。
+ */
+export type DKind = 'wish' | 'constraint' | 'hesitation' | 'tradeoff' | 'unconfirmed' | 'possibility';
 export type DStatus = 'draft' | 'confirmed' | 'held' | 'deleted';
 
 export const DKIND_LABELS: Record<DKind, string> = {
-  wish: '願い', constraint: '制約', hesitation: '迷い', unconfirmed: '未確定', possibility: '可能性の仮説',
+  wish: '願い', constraint: '制約', hesitation: '詰み', tradeoff: '天秤', unconfirmed: '空白', possibility: '空白',
 };
-export const DKINDS = Object.keys(DKIND_LABELS) as DKind[];
+/** 画面に並べる5分類(この順) */
+export const DKINDS: DKind[] = ['wish', 'constraint', 'hesitation', 'tradeoff', 'unconfirmed'];
+export const DKIND_HINTS: Record<DKind, string> = {
+  wish: 'こうしたい・こうありたいこと', constraint: '動かしにくい条件', hesitation: '動けなくなっているところ',
+  tradeoff: '比べて揺れているもの', unconfirmed: 'まだわからないこと・決まっていないこと', possibility: 'まだわからないこと・決まっていないこと',
+};
+/** 旧 ID を表示上の分類にまとめる(保存値は変えない) */
+export const displayKind = (k: DKind): DKind => (k === 'possibility' ? 'unconfirmed' : k);
+/** AI や古いデータから来た kind を受け付けるか(旧 ID も読める) */
+export const isDKind = (k: unknown): k is DKind => typeof k === 'string' && k in DKIND_LABELS;
 export const THEMES = ['仕事・キャリア', '新しい挑戦', '暮らし・生き方'] as const;
 
 export interface Msg { id: string; role: 'user' | 'ai'; content: string; intent?: string; at: string }

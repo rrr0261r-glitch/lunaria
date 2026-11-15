@@ -1,4 +1,5 @@
 ﻿'use client';
+import { authHeader } from '@/lib/mvp/client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSoulType } from '@/lib/soul-engine';
@@ -159,7 +160,7 @@ export default function ResultPage({ params }: Props) {
       try {
         const res = await fetch('/api/reading', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
           body: JSON.stringify({
             star: decoded,
             subStar: soul.subStar,

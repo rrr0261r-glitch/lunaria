@@ -1,10 +1,17 @@
+import { authorizeAi, readJsonBody } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
-  const { text } = await req.json();
-
   const fallback = { x: 0, y: 0, color: 'hsl(200, 25%, 58%)' };
+  const read = await readJsonBody(req, 20_000);
+  if (!read.ok) return read.res;
+  const text = (read.body as { text?: unknown }).text;
+  if (typeof text !== 'string' || !text.trim() || text.length > 4000) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  // モック(キー未設定)は従来どおり既定の座標を返す。実APIはログイン確認と回数制限のあとで
+  const auth = await authorizeAi(req);
+  if (!auth.ok) return auth.res;
+  if (auth.mocked) return NextResponse.json({ ...fallback, mock: true });
   try {
     const { text: out } = await generateText({
       maxTokens: 256,

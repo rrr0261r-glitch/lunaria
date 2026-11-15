@@ -38,21 +38,27 @@ export function __setClientForTest(c: ClientLike | null) {
   override = c;
 }
 
+/** 1回の呼び出しの上限時間(ms)。AI_TIMEOUT_MS で変えられる */
+export const aiTimeoutMs = () => { const n = Number(process.env.AI_TIMEOUT_MS); return Number.isFinite(n) && n > 0 ? n : 45_000; };
+
 export async function generateText(o: GenerateOptions): Promise<GenerateResult> {
   if (!override && !aiAvailable()) throw new AiError('ai_unavailable');
   const model = aiModel();
+  const timeoutMs = o.timeoutMs ?? aiTimeoutMs();
   const client: ClientLike =
-    override ?? new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: o.timeoutMs ?? 45_000, maxRetries: 1 });
+    override ?? new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: timeoutMs, maxRetries: 1 });
   const effort = process.env.OPENAI_REASONING_EFFORT as 'minimal' | 'low' | 'medium' | 'high' | undefined;
   try {
-    const res = await client.responses.create({
+    // SDK のタイムアウトに加えて、全体の上限時間でも打ち切る(応答が届かないまま待ち続けない)
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const res = await Promise.race([client.responses.create({
       model,
       instructions: o.system,
       input: o.prompt,
       max_output_tokens: o.maxTokens,
       store: false, // OpenAI側にアプリケーション状態を残さない
       ...(effort ? { reasoning: { effort } } : {}),
-    });
+    }), new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new AiError('timeout')), timeoutMs); })]).finally(() => clearTimeout(timer));
     const refused = res.output?.some(
       it => it.type === 'message' && it.content.some(c => c.type === 'refusal'),
     );

@@ -1,7 +1,57 @@
 # LUNARIA 開発状況
 
-最終更新: 2026-11-15(Phase 4 仕様書: 記録の統合・発見・振り返り・変化の可視化)
-作業ブランチ: `phase4/history-reflect-evolution`(`phase2/journey-mvp` から分岐。ローカルのみ。**GitHub へは未 push**)
+最終更新: 2026-11-15(Phase 5: 安全性・同期・AI品質検証)
+作業ブランチ: `phase5/safety-sync`(`phase4/history-reflect-evolution` から分岐)。ローカルの `main` もこのコミットまで fast-forward 済み(下記)。**GitHub へは未 push・本番DB未適用・本番デプロイなし**
+
+凡例: ✅実装 / 🧪ローカル検証済み(モック・偽サーバー・PGlite)/ ❌本番未検証
+
+---
+
+## Phase 5 — 安全性・同期・AI品質検証
+
+| 項目 | 実装 | ローカル検証 | 本番 |
+|---|---|---|---|
+| Discovery の正式名称「願い/制約/詰み/天秤/空白」 | ✅ 内部IDは互換(hesitation=詰み, unconfirmed=空白, 新規 tradeoff=天秤。旧 possibility は保存値を変えず「空白」に表示) | 🧪 単体 + E2E(旧データの表示) | ❌ |
+| 端末データのアカウント分離 | ✅ `lib/account/scope.ts`: 本登録ユーザーは `lunaria_u:<id>:` 以下、未ログイン/匿名は従来のキー。Journal(今日・暦・コンパス・月の振り返り)・Journey・Reflect・仮説・保留・旧Explore すべて | 🧪 単体 + E2E(同一端末で A/B/未ログイン) | ❌ |
+| ログアウト・切り替え時の状態破棄 | ✅ `/account` にログアウト。認証の変化(別タブ含む)でページを読み込み直し、sessionStorage も破棄 | 🧪 E2E | ❌ |
+| 未ログインの記録の引き継ぎ | ✅ `lib/account/adopt.ts`: ログイン後に案内 → `/account` で本人が選ぶ(引き継ぐ/引き継がない)。上書きしない(同日の Journal は空欄だけ補い、両方の版を履歴へ)。引き継いだ分は guest から外す | 🧪 単体 + E2E | ❌ |
+| クラウド同期(Journal・変更履歴・Reflect・仮説・保留への考え) | ✅ `lib/sync/engine.ts`(読む→突き合わせ→新しい方を残す→送る→端末へ反映)、`components/AccountSync.tsx`(変更・通信回復・手動で同期、失敗時 15秒/1分/5分で再試行)、状態表示 `SyncBadge` | 🧪 単体(偽サーバー)+ E2E(偽サーバー: 復元・失敗→再試行・重複なし) | ❌ |
+| マイグレーション `0003_history_sync.sql` | ✅ 5テーブル + RLS(自分の行だけ・削除ポリシーなし)+ 古い版で上書きしないトリガー + 変更履歴は追記専用 + discovery_items に tradeoff + ai_usage の索引 | 🧪 PGlite(`tests/db/sync.test.mjs`) | ❌ **未適用** |
+| AI: ユーザー単位の回数制限 | ✅ `lib/ai/ratelimit.ts`: メモリ(分・時・日)+ ai_usage の件数(時・日)。既定 6/分・40/時・150/日(環境変数で変更可)。超えたら 429 + Retry-After、画面に案内 | 🧪 単体(偽クライアント) | ❌ |
+| AI: 入力サイズ・タイムアウト・不正応答 | ✅ `lib/ai/gate.ts`: 本文 100KB(一部 20KB)超は 413、壊れた JSON は 400、検証の前に回数を消費しない。全体の上限時間(既定45秒、`AI_TIMEOUT_MS`)で 504。不正な応答は 502 で中身を返さない | 🧪 単体 | ❌ |
+| AI: 旧 Journal・占星術ルートの保護 | ✅ `/api/analyze-mood` `/api/daily` `/api/reading` `/api/reflection` も同じ入口(実API時はログイン確認+回数制限)。呼び出し側は認証ヘッダーを送る | 🧪 単体(モック・サイズ) | ❌ 実APIでの占星術の文面は未確認 |
+| ログへの個人記録の漏えい防止 | ✅ エラーログは種類だけ(本文・プロンプト・トークンを出さない) | 🧪 単体(ログを捕まえて確認) | ❌ |
+| APIキーはサーバーのみ・モック維持 | ✅ 変更なし(`OPENAI_API_KEY` は NEXT_PUBLIC なし。キー無し/`LUNARIA_AI_MODE=mock` はモック) | 🧪 | ❌ |
+
+### Phase 5 の検証結果(すべてモック・偽サーバー・PGlite。本番DB/有料APIなし)
+| 種類 | 結果 |
+|---|---|
+| 単体 `tests/safety-p5.test.mts` | ✅ 10ケース(分離・引き継ぎ・同期/復元/訂正/削除/失敗/再試行/重複・jsonb のキー順・旧データ・回数制限・AIルートの安全対策) |
+| DB `tests/db/sync.test.mjs`(新規)+ 既存 4本 | ✅ 全成功(`rls.test.mjs` のテーブル数を 15→20 に更新) |
+| ブラウザ E2E `tests/safety-p5.e2e.py`(390px) | ✅ 39/39(同一端末で A/B/未ログイン・引き継ぎ・ログアウト・別端末で復元・失敗→再試行・重複なし・5分類・回数制限の表示・占星術/Journal 画面の表示) |
+| 既存の単体 9ファイル / E2E Phase 4(60)・7(47)・6(21)・2〜5 | ✅ 全成功(回帰なし) |
+| 型チェック / 本番ビルド | ✅ / ✅ |
+| Lint | ⚠️ 21エラー・27警告(引き継ぎ前からのファイルのみ。新規・変更コードの問題は0) |
+
+テスト中に見つけて直した不具合: 同じミリ秒の Journal 編集2件の変更履歴が、クラウドで1件に潰れていた → 履歴のキーを「日付+時刻+内容のハッシュ(キー順に依存しない)」に変更。
+
+### Phase 5 の残るリスク
+- **0003 を適用する前に本番へ出すと**、Journal 等の同期は「再試行が必要」のままになる(端末には残る)。また Journey で「天秤」カードを作ると、0001 の CHECK 制約で Journey の同期も失敗する。**0001→0002→0003 をまとめて適用してからデプロイすること**。
+- 匿名ログイン中に `/login` でメール登録すると、Supabase 上は同じユーザーのまま。端末の記録は「引き継ぐか」を尋ねるが、それ以前に匿名ユーザーとしてクラウドに同期された行は、そのアカウントの行として復元される(同一人物の前提)。
+- 回数制限のメモリ部分はサーバーのインスタンスごと。複数インスタンスでの「分」単位の制限は緩くなる(時・日は ai_usage で数えるが、DB に数えられないときはメモリのみ)。
+- 1台を複数人で使う場合、ログアウト後も各アカウントの記録は端末に残る(画面には出ない。ブラウザのデータ削除で消える)。端末内の暗号化はしていない。
+- 端末間で同じ記録を同時に編集した場合は「新しい方」が残る(古い方は Journal・Reflect では履歴に残る。仮説は残らない)。
+- 実 Supabase(Auth・RLS)・実 OpenAI・実機スマートフォンでの検証はしていない。
+
+### ユーザーの操作が必要なこと
+1. Supabase に `0001` → `0002` → `0003` を順に適用(レビューのうえ)。Auth で匿名ログインを有効化。
+2. Vercel 環境変数(必要に応じて): `AI_LIMIT_PER_MINUTE` / `AI_LIMIT_PER_HOUR` / `AI_LIMIT_PER_DAY` / `AI_TIMEOUT_MS`。
+3. 2つの実アカウントで、同じ端末での切り替え・引き継ぎ・別端末での復元を確認。
+4. ローカルの `main` を確認して GitHub へ push(Claude は push していない)。
+
+### Git(ローカルのみ)
+- `main` は Phase 2・Phase 4 の祖先だった(`main` の2コミットは `phase2/journey-mvp` に含まれ、`origin/main` の1コミットも取り込み済み)。競合なし。
+- 統合前の `main` を `backup/main-before-phase5` に保存し、`main` を `phase5/safety-sync` まで fast-forward(履歴の書き換えなし)。push すれば `origin/main` に対しても fast-forward になる。
 
 ---
 
@@ -125,14 +175,14 @@ Journal の端末内のデータ統一と追記型履歴は今回作り直しま
 ## 3. 未解決の不具合・確認事項
 
 ### 決めてほしいこと(プロダクト判断)
-1. **Discovery の5分類が `LUNARIA_CONTEXT.md` と違う**: 文書は「願い/制約/詰み/天秤/空白」、実装は「願い/制約/迷い/未確定/可能性の仮説」(DB の CHECK 制約も実装側)。どちらに揃えるか。
+1. ~~Discovery の5分類が `LUNARIA_CONTEXT.md` と違う~~ → **Phase 5 で「願い/制約/詰み/天秤/空白」に統一**(内部IDは互換)。
 2. **Compass の意味が違う**: 文書は「本人が言葉にした価値観」、実装は「確定した行動計画の優先事項と振り返り日」。
 
 ### 技術的な課題
-3. Journal はまだ端末保存のみ(Supabase 同期・アカウント分離は未実装)。Journal を根拠にした仮説の参照先 `journal:YYYY-MM-DD` も端末の記録を指す。
+3. ~~Journal はまだ端末保存のみ~~ → Phase 5 で同期・アカウント分離を実装(本番未検証、0003 未適用)。
 4. `OPENAI_MODEL` 未設定時の既定値 `gpt-5.6-terra` は実在を確認していない。本番では `OPENAI_MODEL` を必ず設定すること。
-5. Journal 系 API(`/api/analyze-mood`, `/api/daily`, `/api/reading`, `/api/reflection`)は認証確認なしで OpenAI を呼ぶ。モック時は analyze-mood は既定値、他はエラーを返す(モック文面なし)。
-6. AI ルートに回数制限(レート制限)が無い。
+5. ~~Journal 系 API が認証確認なしで OpenAI を呼ぶ~~ → Phase 5 で実API時はログイン確認+回数制限。モック時は analyze-mood が既定値、他は 503(`ai_unavailable`, `mock:true`)。
+6. ~~AI ルートに回数制限が無い~~ → Phase 5 で実装。
 7. 「これまでの Journey」(保管庫)は端末内のみ。別端末でクラウドから復元する機能は無い(行は `archived` として同期はされる)。
 8. `.env.local` に `OPENAI_API_KEY` が2行、未使用の `ANTHROPIC_API_KEY` が残っている(整理推奨。値は確認していない)。
 9. 引き継ぎ前からの Lint エラー21件(`react-hooks/set-state-in-effect` 等)。
@@ -141,7 +191,7 @@ Journal の端末内のデータ統一と追記型履歴は今回作り直しま
 
 ## 4. 本番で検証が必要な項目(Claude は実施していない)
 
-- [ ] Supabase に `supabase/migrations/0001_mvp_core.sql` → `0002_scope_references.sql` を適用
+- [ ] Supabase に `supabase/migrations/0001_mvp_core.sql` → `0002_scope_references.sql` → `0003_history_sync.sql` を適用
 - [ ] Supabase Auth で匿名ログインを有効化
 - [ ] 2つの実ユーザーで RLS(他人の行が見えない・書けない)を確認
 - [ ] Vercel の環境変数: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, (実AIを使う時だけ)`OPENAI_API_KEY`, `OPENAI_MODEL`。実AIを止めたい時は `LUNARIA_AI_MODE=mock`

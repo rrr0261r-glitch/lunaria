@@ -1,4 +1,6 @@
 'use client';
+import { authHeader } from '@/lib/mvp/client';
+import { scopedStorage } from '@/lib/account/scope';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -46,12 +48,12 @@ export default function ReflectionPage() {
   // その月のlocalStorage日記エントリを集める
   useEffect(() => {
     const collected: DiaryEntry[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < scopedStorage().length; i++) {
+      const key = scopedStorage().key(i);
       if (key?.startsWith('lunaria_note_') && key.includes(yearMonth)) {
         try {
           const date = key.replace('lunaria_note_', '');
-          const note = JSON.parse(localStorage.getItem(key) || '{}');
+          const note = JSON.parse(scopedStorage().getItem(key) || '{}');
           if (note.kidzuki || note.emotion || note.kansha || note.negai) {
             collected.push({ date, ...note });
           }
@@ -92,7 +94,7 @@ export default function ReflectionPage() {
     try {
       const res = await fetch('/api/reflection', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
         body: JSON.stringify({ star, yearMonth, entries }),
       });
       const data = await res.json();

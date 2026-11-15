@@ -3,8 +3,7 @@ import { callAiJson } from '@/lib/mvp/ai';
 import { buildMvpPrompt, type MvpAction, type MvpContext } from '@/lib/mvp/prompts';
 import type { Result } from '@/lib/mvp/types';
 import { parseDiscovery, parseInsights, parseJourneyPerspectives, parsePlan, parseReflectTurn, parseRoutes, parseTurn } from '@/lib/mvp/schema';
-import { isMockMode } from '@/lib/ai/mode';
-import { requireUser } from '@/lib/ai/guard';
+import { authorizeAi, readJsonBody } from '@/lib/ai/gate';
 import type { Execution, Level } from '@/lib/mvp/journey';
 import { discoverFindings, reflectView } from '@/lib/history/analyze';
 import { parseHistoryFindings, parseHistoryReflect } from '@/lib/history/schema';
@@ -28,7 +27,7 @@ function mock(a: MvpAction, c: MvpContext): unknown {
     { kind: 'constraint', text: '時間に限りがあるようだ', origin: 'summary' },
     { kind: 'hesitation', text: 'どこから始めるか迷っている', origin: 'ai_hypothesis' },
     { kind: 'unconfirmed', text: '期限はまだ決まっていない', origin: 'summary' },
-    { kind: 'possibility', text: '小さく試せる形があるかもしれない', origin: 'ai_hypothesis' },
+    { kind: 'tradeoff', text: '安定と新しい挑戦のあいだで揺れているのかもしれない', origin: 'ai_hypothesis' },
   ] };
   if (a === 'routes') {
     const mk = (title: string, policy: string) => ({ title, policy, milestones: ['小さく試す', '手応えを確かめる', '本格化する'], period: '半年〜1年が目安', burden: '週に数時間。費用はルートにより変わる', obstacles: ['時間の確保', '進め方への迷い'], countermeasures: ['週の枠を先に決める', '節目で見直す'], alternatives: ['期間を延ばす'], unverified: ['必要な費用の相場は未確認'] });
@@ -81,8 +80,10 @@ function mock(a: MvpAction, c: MvpContext): unknown {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { action?: unknown; context?: MvpContext };
-  try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad_request' }, { status: 400 }); }
+  // 入力サイズ(本文 100KB まで)→ JSON → 中身の検証 → (実APIのときだけ)ログイン確認と回数制限
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.res;
+  const body = read.body as { action?: unknown; context?: MvpContext };
   const action = body.action as MvpAction;
   const ctx = body.context;
   if (!ACTIONS.includes(action) || !ctx || typeof ctx !== 'object') return NextResponse.json({ error: 'bad_request' }, { status: 400 });
@@ -121,14 +122,10 @@ export async function POST(req: NextRequest) {
     : action === 'perspectives' ? parseJourneyPerspectives(raw)
     : action === 'plan' ? parsePlan(raw, { today: ctx.today!, deadline: ctx.deadline!, weeklyHours: ctx.weeklyHours!, level: ctx.level as Level })
     : parseTurn(raw);
-  const mocked = isMockMode();
-  // 実API(有料)を使うときだけ、ログイン済みユーザーからの呼び出しかを確かめる
-  let token: string | null = null;
-  if (!mocked) {
-    const g = await requireUser(req.headers.get('authorization'));
-    if (!g.ok) return NextResponse.json({ error: g.status === 401 ? 'unauthorized' : 'auth_unavailable' }, { status: g.status });
-    token = g.token;
-  }
+  // 実API(有料)を使うときだけ、ログイン済みユーザーか・回数の上限内かを確かめる
+  const auth = await authorizeAi(req);
+  if (!auth.ok) return auth.res;
+  const mocked = auth.mocked, token = auth.token;
   const result = mocked
     ? parse(mock(action, ctx))
     : await callAiJson({
@@ -138,6 +135,7 @@ export async function POST(req: NextRequest) {
         accessToken: token,
         maxTokens: 1200,
       });
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.error === 'ai_unavailable' ? 503 : 502 });
+  // 不正な応答(JSON でない・検証に通らない)は 502、時間切れは 504。中身は返さない
+  if (!result.ok) return NextResponse.json({ error: result.error.startsWith('invalid') ? 'invalid_ai_response' : result.error }, { status: result.error === 'ai_unavailable' ? 503 : result.error === 'timeout' ? 504 : 502 });
   return NextResponse.json({ action, data: result.data, mock: mocked });
 }

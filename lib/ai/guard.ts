@@ -10,9 +10,14 @@ export function bearer(h: string | null): string | null {
 }
 
 /** Supabase にトークンを確認してもらう(署名・期限切れの検証は Supabase 側) */
+let testVerify: ((token: string) => GuardResult) | null = null;
+/** テスト用: トークンの確認を差し替える(本物の Supabase に問い合わせない) */
+export function __setVerifyForTest(f: ((token: string) => GuardResult) | null) { testVerify = f; }
+
 export async function requireUser(authorization: string | null): Promise<GuardResult> {
   const token = bearer(authorization);
   if (!token) return { ok: false, status: 401 };
+  if (testVerify) return testVerify(token);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { ok: false, status: 503 };
   try {

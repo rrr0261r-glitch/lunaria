@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import s from '../../explore/explore.module.css';
 import h from '../history.module.css';
 import { aiMeta } from '@/lib/mvp/client';
-import { DKIND_LABELS, DKINDS, uid } from '@/lib/mvp/journey';
+import { DKIND_LABELS, DKINDS, displayKind, uid } from '@/lib/mvp/journey';
 import { sufficiency, MIN_DAYS, MIN_RECORDS, type Finding } from '@/lib/history/analyze';
 import { applyHyp, avoidKeys, newHypothesis, onlyNew, shownText } from '@/lib/history/hypotheses';
 import { sendToJourneyCard } from '@/lib/history/store';
@@ -85,7 +85,7 @@ export default function DiscoveryView() {
             <strong>Journey のカード</strong>
             <span className={s.note}>Journey の Discovery で整理したカードです。承認・編集は Journey で行えます。</span>
             {DKINDS.map(k => {
-              const cs = local!.cards.filter(c => c.kind === k);
+              const cs = local!.cards.filter(c => displayKind(c.kind) === k);
               if (cs.length === 0) return null;
               return (
                 <div key={k} className={s.item}>

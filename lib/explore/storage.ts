@@ -6,6 +6,7 @@
 // 保存キーに schema のバージョンを含めている。
 // ══════════════════════════════════════════════════════
 
+import { scopedStorage } from '@/lib/account/scope';
 import { parseStoredSession } from './schema';
 import { EXPLORE_SCHEMA_VERSION, type ExploreSession } from './types';
 
@@ -24,7 +25,7 @@ const sessionKey = (id: string) => `${PREFIX}:s:${id}`;
 
 function hasStorage(): boolean {
   try {
-    return typeof window !== 'undefined' && !!window.localStorage;
+    return typeof window !== 'undefined' && !!scopedStorage();
   } catch {
     return false;
   }
@@ -32,7 +33,7 @@ function hasStorage(): boolean {
 
 function readIndex(): string[] {
   try {
-    const raw = window.localStorage.getItem(INDEX_KEY);
+    const raw = scopedStorage().getItem(INDEX_KEY);
     if (!raw) return [];
     const arr: unknown = JSON.parse(raw);
     return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : [];
@@ -42,7 +43,7 @@ function readIndex(): string[] {
 }
 
 function writeIndex(ids: string[]) {
-  window.localStorage.setItem(INDEX_KEY, JSON.stringify(ids));
+  scopedStorage().setItem(INDEX_KEY, JSON.stringify(ids));
 }
 
 export const localExploreRepository: ExploreRepository = {
@@ -59,7 +60,7 @@ export const localExploreRepository: ExploreRepository = {
   load(id) {
     if (!hasStorage()) return null;
     try {
-      const raw = window.localStorage.getItem(sessionKey(id));
+      const raw = scopedStorage().getItem(sessionKey(id));
       if (!raw) return null;
       return parseStoredSession(JSON.parse(raw));
     } catch {
@@ -70,7 +71,7 @@ export const localExploreRepository: ExploreRepository = {
   save(session) {
     if (!hasStorage()) return false;
     try {
-      window.localStorage.setItem(sessionKey(session.id), JSON.stringify(session));
+      scopedStorage().setItem(sessionKey(session.id), JSON.stringify(session));
       const ids = readIndex().filter(x => x !== session.id);
       ids.unshift(session.id);
       writeIndex(ids);
@@ -83,7 +84,7 @@ export const localExploreRepository: ExploreRepository = {
   remove(id) {
     if (!hasStorage()) return;
     try {
-      window.localStorage.removeItem(sessionKey(id));
+      scopedStorage().removeItem(sessionKey(id));
       writeIndex(readIndex().filter(x => x !== id));
     } catch {
       /* 失敗しても画面は止めない */
@@ -93,8 +94,8 @@ export const localExploreRepository: ExploreRepository = {
   removeAll() {
     if (!hasStorage()) return;
     try {
-      for (const id of readIndex()) window.localStorage.removeItem(sessionKey(id));
-      window.localStorage.removeItem(INDEX_KEY);
+      for (const id of readIndex()) scopedStorage().removeItem(sessionKey(id));
+      scopedStorage().removeItem(INDEX_KEY);
     } catch {
       /* 同上 */
     }

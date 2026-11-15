@@ -26,7 +26,7 @@ export default function LoginPage() {
     <main style={{ maxWidth: 420, margin: '0 auto', padding: '40px 20px 120px', fontFamily: 'var(--fm, serif)' }}>
       <h1 style={{ fontSize: 20, fontWeight: 500 }}>メールで登録する</h1>
       <p style={{ fontSize: 13, lineHeight: 1.9, color: '#5d6d5f' }}>
-        登録すると、ブラウザのデータを消しても記録が残ります。今の記録はそのまま引き継がれます。
+        登録すると、ブラウザのデータを消しても記録が残ります。ログインせずに書いた記録を引き継ぐかどうかは、登録後に確認します(自動では引き継ぎません)。
       </p>
       <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="メールアドレス" aria-label="メールアドレス"
         style={{ width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 12, border: '1px solid #aab8aa', font: 'inherit' }} />
@@ -35,6 +35,7 @@ export default function LoginPage() {
         {busy ? '送信中…' : 'リンクを送る'}
       </button>
       {msg && <p style={{ fontSize: 13, marginTop: 16 }}>{msg}</p>}
+      <p style={{ fontSize: 13, marginTop: 24 }}><a href="/account" style={{ color: '#4a5a4c' }}>アカウントと同期の状態を見る</a></p>
     </main>
   );
 }

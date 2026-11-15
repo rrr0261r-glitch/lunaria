@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import BottomNav from './components/BottomNav'
+import AccountSync from './components/AccountSync'
 
 export const metadata: Metadata = {
   title: 'Lunaria',
@@ -17,6 +18,7 @@ export default function RootLayout({
       <body>
         {children}
         <BottomNav />
+        <AccountSync />
       </body>
     </html>
   )

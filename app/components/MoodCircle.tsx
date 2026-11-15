@@ -1,4 +1,5 @@
 'use client';
+import { scopedStorage } from '@/lib/account/scope';
 import { useState, useRef, useEffect } from 'react';
 
 // 2軸で決まる、心の位置に応じた問い
@@ -82,7 +83,7 @@ export function MoodCircle({ onSaved }: Props) {
   // 既に今日の記録があれば読み込む
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = scopedStorage().getItem(key);
       if (raw) {
         const data = JSON.parse(raw);
         if (typeof data.moodX === 'number' && typeof data.moodY === 'number') {
@@ -110,7 +111,7 @@ export function MoodCircle({ onSaved }: Props) {
   function handleSave() {
     if (!point) return;
     try {
-      const raw = localStorage.getItem(key);
+      const raw = scopedStorage().getItem(key);
       const existing = raw ? JSON.parse(raw) : {};
       const data = {
         ...existing,
@@ -119,7 +120,7 @@ export function MoodCircle({ onSaved }: Props) {
         moodWord: getMoodWord(point.x, -point.y),
         kidzuki: note || existing.kidzuki || '',
       };
-      localStorage.setItem(key, JSON.stringify(data));
+      scopedStorage().setItem(key, JSON.stringify(data));
       setSaved(true);
       onSaved?.();
       setTimeout(() => setSaved(false), 2500);

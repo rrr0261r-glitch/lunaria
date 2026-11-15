@@ -1,19 +1,20 @@
 // 保存層。確定データは Supabase(本人のセッション経由 + RLS)。localStorage は下書きだけ。
 import { supabase } from '@/lib/supabase';
 import type { BaseRow, MvpTable, Result } from './types';
+import { scopedStorage } from '@/lib/account/scope';
 
 const DRAFT_PREFIX = 'lunaria_mvp_draft_v1:';
 
 /** 下書き(未確定の入力)。保存失敗は false を返し、呼び出し側が本人に知らせる */
 export const drafts = {
   save(key: string, value: unknown): boolean {
-    try { window.localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(value)); return true; } catch { return false; }
+    try { scopedStorage().setItem(DRAFT_PREFIX + key, JSON.stringify(value)); return true; } catch { return false; }
   },
   load<T>(key: string): T | null {
-    try { const r = window.localStorage.getItem(DRAFT_PREFIX + key); return r ? (JSON.parse(r) as T) : null; } catch { return null; }
+    try { const r = scopedStorage().getItem(DRAFT_PREFIX + key); return r ? (JSON.parse(r) as T) : null; } catch { return null; }
   },
   clear(key: string) {
-    try { window.localStorage.removeItem(DRAFT_PREFIX + key); } catch { /* 無視 */ }
+    try { scopedStorage().removeItem(DRAFT_PREFIX + key); } catch { /* 無視 */ }
   },
 };
 

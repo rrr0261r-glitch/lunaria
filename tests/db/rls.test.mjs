@@ -3,7 +3,7 @@ import { makeDb, as, asErr, A, B } from './harness.mjs';
 
 const db = await makeDb();
 const TABLES = (await db.query(`select tablename from pg_tables where schemaname='public' order by 1`)).rows.map(r => r.tablename);
-assert.equal(TABLES.length, 15, '15 tables');
+assert.equal(TABLES.length, 20, '20 tables (0001: 15 + 0003: 5)');
 // 全テーブルで RLS 有効
 const rls = (await db.query(`select tablename, rowsecurity from pg_tables where schemaname='public'`)).rows;
 assert.ok(rls.every(r => r.rowsecurity), 'RLS on all');

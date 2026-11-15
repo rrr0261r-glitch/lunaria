@@ -1,6 +1,5 @@
 import { generateText, extractJson } from '@/lib/ai/openai';
-import { isMockMode } from '@/lib/ai/mode';
-import { requireUser } from '@/lib/ai/guard';
+import { authorizeAi, readJsonBody, safeErrorKind } from '@/lib/ai/gate';
 import { NextRequest, NextResponse } from 'next/server';
 import { buildPrompt, type ExploreAction, type ExploreContext } from '@/lib/explore/prompts';
 import { parseOrganize, parsePerspectives, parseQuestion, parseSummary } from '@/lib/explore/schema';
@@ -55,12 +54,9 @@ function mock(action: ExploreAction, c: ExploreContext): unknown {
 }
 
 export async function POST(req: NextRequest) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'bad_request' }, { status: 400 });
-  }
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.res;
+  const body = read.body;
   const b = body as { action?: unknown; context?: unknown };
   if (typeof b.action !== 'string' || !(ACTIONS as string[]).includes(b.action) || !isContext(b.context)) {
     return NextResponse.json({ error: 'bad_request' }, { status: 400 });
@@ -73,19 +69,20 @@ export async function POST(req: NextRequest) {
 
   let parsed: unknown;
   // APIキー未設定・モック指定のときは費用のかからないモック応答(画面側で「モック」と表示する)
-  const mocked = isMockMode();
+  // 実API(有料)を使うときだけ、ログイン済みユーザーか・回数の上限内かを確かめる
+  const auth = await authorizeAi(req);
+  if (!auth.ok) return auth.res;
+  const mocked = auth.mocked;
   if (mocked) {
     parsed = mock(action, ctx);
   } else {
-    // 実API(有料)を使うときだけ、ログイン済みユーザーからの呼び出しかを確かめる
-    const g = await requireUser(req.headers.get('authorization'));
-    if (!g.ok) return NextResponse.json({ error: g.status === 401 ? 'unauthorized' : 'auth_unavailable' }, { status: g.status });
     try {
       const { text } = await generateText({ prompt: buildPrompt(action, ctx), maxTokens: 1024 });
       parsed = extractJson(text);
       if (parsed === null) throw new Error('bad_json');
-    } catch {
-      return NextResponse.json({ error: 'ai_failed' }, { status: 502 });
+    } catch (e) {
+      const kind = safeErrorKind(e);
+      return NextResponse.json({ error: kind === 'timeout' ? 'timeout' : 'ai_failed' }, { status: kind === 'timeout' ? 504 : 502 });
     }
   }
 

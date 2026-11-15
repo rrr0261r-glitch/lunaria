@@ -25,6 +25,13 @@ export function useHistory() {
     return () => clearTimeout(t);
   }, [tick]);
 
+  // 別端末の記録がクラウドから復元されたら読み直す
+  useEffect(() => {
+    const on = () => setTick(n => n + 1);
+    window.addEventListener('lunaria:restored', on);
+    return () => window.removeEventListener('lunaria:restored', on);
+  }, []);
+
   useEffect(() => {
     let alive = true;
     loadCloud().then(c => { if (alive) setCloud(c); });

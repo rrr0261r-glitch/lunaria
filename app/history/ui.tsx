@@ -6,6 +6,7 @@ import s from '../explore/explore.module.css';
 import h from './history.module.css';
 import { aiMeta } from '@/lib/mvp/client';
 import { MOCK_NOTICE } from '@/lib/ai/mode';
+import SyncBadge from '../components/SyncBadge';
 import { DKIND_LABELS, DKINDS, VIEWPOINT_LABELS, type DKind, type Viewpoint } from '@/lib/mvp/journey';
 import type { HistoryRecord } from '@/lib/history/model';
 import { HYP_KIND_LABEL, HYP_STATUS_LABEL, shownText, type HypAction, type Hypothesis } from '@/lib/history/hypotheses';
@@ -17,9 +18,13 @@ const TABS: [string, string][] = [['/history', '記録'], ['/history/reflect', '
 export function HistoryNav() {
   const path = usePathname();
   return (
-    <nav className={h.subnav} aria-label="記録の画面">
-      {TABS.map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{name}</Link>)}
-    </nav>
+    <>
+      <nav className={h.subnav} aria-label="記録の画面">
+        {TABS.map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{name}</Link>)}
+        <Link href="/account">アカウント</Link>
+      </nav>
+      <SyncBadge />
+    </>
   );
 }
 
@@ -80,7 +85,7 @@ export function HypothesisCard({ hyp, byId, onAct, onSend }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
-  const [kind, setKind] = useState<DKind>(hyp.kind === 'tension' ? 'hesitation' : 'unconfirmed');
+  const [kind, setKind] = useState<DKind>(hyp.kind === 'tension' ? 'tradeoff' : 'unconfirmed');
   if (hyp.status === 'rejected') {
     return (
       <div className={h.ai} id={hyp.id} data-hyp={hyp.key} data-status="rejected">

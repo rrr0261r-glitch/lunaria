@@ -48,9 +48,11 @@ ${conv(c)}
     case 'discovery':
       return `${COMMON}
 
-次の対話から、願い(wish)・制約(constraint)・迷い(hesitation)・未確定事項(unconfirmed)・可能性の仮説(possibility)を取り出す。
+次の対話から、次の5分類で項目を取り出す。
+  願い(wish): こうしたい・こうありたいこと / 制約(constraint): 動かしにくい条件 / 詰み(hesitation): 動けなくなっているところ
+  天秤(tradeoff): 比べて揺れている二つ以上のもの / 空白(unconfirmed): まだわからないこと・決まっていないこと
 - origin: statement(本人の発言そのもの。quote に原文から切り出す) / summary(AIによる要約) / ai_hypothesis(AIの推測)。
-- possibility は必ず ai_hypothesis。本人が言っていないことを statement にしない。各種類は最大4件、text は80字以内。
+- 本人が言っていないことを statement にしない(推測は ai_hypothesis)。各種類は最大4件、text は80字以内。
 
 ${conv(c)}
 

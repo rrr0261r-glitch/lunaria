@@ -12,7 +12,7 @@ import { ReflectStage, EvolutionStage } from './ReflectEvolution';
 import { drafts } from '@/lib/mvp/repository';
 import { syncDraft } from '@/lib/mvp/sync';
 import {
-  DKIND_LABELS, DKINDS, STAGES, THEMES, confirmedFacts, hasContent, newDraft, normalizeDraft, stagePrereq, suggestNext, uid,
+  DKIND_HINTS, DKIND_LABELS, DKINDS, displayKind, STAGES, THEMES, confirmedFacts, hasContent, newDraft, normalizeDraft, stagePrereq, suggestNext, uid,
   type DItem, type DKind, type Draft, type Stage,
 } from '@/lib/mvp/journey';
 import type { AiDiscoveryItem } from '@/lib/mvp/schema';
@@ -124,7 +124,7 @@ export default function JourneyFlow() {
     ...x,
     discovery: [
       ...x.discovery,
-      ...picked.map<DItem>(o => ({ id: uid('d'), kind: 'possibility', text: o.label.slice(0, 80), origin: 'ai_hypothesis', source: 'ai_hypothesis', quote: null, messageId: null, status: 'confirmed', edited: false })),
+      ...picked.map<DItem>(o => ({ id: uid('d'), kind: 'unconfirmed', text: o.label.slice(0, 80), origin: 'ai_hypothesis', source: 'ai_hypothesis', quote: null, messageId: null, status: 'confirmed', edited: false })),
       ...(own ? [{ id: uid('d'), kind: 'hesitation' as DKind, text: own.slice(0, 80), origin: 'statement' as const, source: 'user_statement' as const, quote: null, messageId: null, status: 'confirmed' as const, edited: false }] : []),
     ],
   });
@@ -258,10 +258,10 @@ export default function JourneyFlow() {
             <p className={s.lead}>どの項目も、あなたが承認するまでは確定しません。「AIの推測」は外れていることもあります。</p>
             {busy && <p className={s.lead}>整理しています…</p>}
             {DKINDS.map(k => {
-              const list = d.discovery.filter(i => i.kind === k && i.status !== 'deleted');
+              const list = d.discovery.filter(i => displayKind(i.kind) === k && i.status !== 'deleted');
               return (
                 <div key={k} className={s.card}>
-                  <strong>{DKIND_LABELS[k]}</strong>
+                  <strong>{DKIND_LABELS[k]}</strong><span className={s.note}>{DKIND_HINTS[k]}</span>
                   {list.length === 0 && <span className={s.small}>まだありません</span>}
                   {list.map(i => (
                     <div key={i.id} className={s.item}>
@@ -289,7 +289,7 @@ export default function JourneyFlow() {
                             <button className={`${s.btn} ${s.ghost}`} onClick={() => { setEditId(i.id); setEditText(i.text); }}>編集</button>
                             <button className={`${s.btn} ${s.ghost}`} onClick={() => setItem(i.id, { status: 'deleted' })}>削除</button>
                           </div>
-                          {(k === 'hesitation' || k === 'unconfirmed') && (
+                          {(k === 'hesitation' || k === 'tradeoff' || k === 'unconfirmed') && (
                             <PerspectivePanel d={d} update={update} stage="discovery" target={i.text} targetId={i.id} setErr={setErr} onAdopt={adoptToDiscovery} />
                           )}
                         </>
@@ -304,7 +304,7 @@ export default function JourneyFlow() {
               <input type="text" value={addText} onChange={e => setAddText(e.target.value)} aria-label="足す内容" placeholder="足したいこと" />
               <div className={s.row}>
                 <select value={addKind} onChange={e => setAddKind(e.target.value as DKind)} aria-label="種類">
-                  {DKINDS.filter(k => k !== 'possibility').map(k => <option key={k} value={k}>{DKIND_LABELS[k]}</option>)}
+                  {DKINDS.map(k => <option key={k} value={k}>{DKIND_LABELS[k]}</option>)}
                 </select>
                 <button className={`${s.btn} ${s.ghost}`} disabled={!addText.trim()} onClick={() => {
                   const t = addText.trim();
