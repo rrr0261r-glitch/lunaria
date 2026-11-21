@@ -61,7 +61,7 @@ with sync_playwright() as p:
         opened.append(cur=='step')
         if not no_overflow(): check(f'mobile {n}: no overflow', False)
     check('all 8 stages reachable', all(opened), opened)
-    check('stages without prerequisites show guidance (not errors)', gated==['Strategy','Plan','Compass','Reflect'], gated)
+    check('stages without prerequisites show guidance (not errors)', gated==['Strategy','Plan','Reflect'], gated)
     pg.click('nav button:text-is("Strategy")'); pg.click('button:text-is("Future を開く")')
     check('guidance button moves to the needed stage', pg.get_attribute('nav button:text-is("Future")','aria-current')=='step')
     pg.click('nav button:text-is("Explore")')

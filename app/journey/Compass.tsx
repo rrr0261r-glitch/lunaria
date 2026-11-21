@@ -2,113 +2,113 @@
 
 import { useState } from 'react';
 import s from '../explore/explore.module.css';
-import { todayStr } from '@/lib/mvp/client';
-import { LEVEL_LABELS, TASK_STATE_LABELS, type Draft, type Level, type TaskState } from '@/lib/mvp/journey';
-import { generatePlan, suggestFor } from './StrategyPlan';
+import j from './journey.module.css';
+import { HEART_MAX, confirmedHearts, heartCandidates, uid, type Draft, type Heart, type HeartCandidate } from '@/lib/mvp/journey';
 
 interface Props { d: Draft; update: (fn: (x: Draft) => Draft) => void; setErr: (e: string | null) => void }
 
-// My Compass: 装飾に頼らない、確認と更新のためのシンプルな画面(ビジュアルは未確定)
-export function CompassStage({ d, update, setErr }: Props) {
-  const p = d.plan;
-  const [level, setLevel] = useState<Level | null>(p.level);
-  const [hours, setHours] = useState<string>(p.weeklyHours ? String(p.weeklyHours) : '');
-  const [busy, setBusy] = useState(false);
-  const route = d.strategy.routes.find(r => r.id === d.strategy.selectedId);
-  const today = todayStr();
-  const state = (t: Draft['plan']['tasks'][number]): TaskState => t.state ?? 'todo';
-  const left = Math.max(0, Math.ceil((Date.parse(p.deadline) - Date.parse(today)) / 86400000));
-  const open = p.tasks.filter(t => state(t) !== 'done');
-  const priority = [...open].sort((a, b) => a.priority - b.priority || (a.due ?? '9999') .localeCompare(b.due ?? '9999')).slice(0, 3);
-  const suggested = suggestFor(d);
-  const changed = (level !== p.level || Number(hours) !== p.weeklyHours) && !!level && Number(hours) > 0;
+// Compass: わたしのこころが動くこと・大切にしたいことを残す場所。
+// ・確定として並ぶのは、本人が書いたものと、候補から本人が「これだ」と選んだものだけ。
+// ・候補(本人の記録から拾ったもの / AIの推測)は点線の枠で「選ぶまで確定しない」ことを明示する。
+// ・行動計画や振り返り日は Action Plan で扱う。
+export function CompassStage({ d, update }: Props) {
+  const [text, setText] = useState('');
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const hearts = d.hearts ?? [];
+  const mine = confirmedHearts(d);
+  const held = hearts.filter(h => h.status === 'held');
+  const cands = heartCandidates(d);
 
-  const setState = (id: string, st: TaskState) => update(x => ({
-    ...x, plan: { ...x.plan, tasks: x.plan.tasks.map(t => (t.id === id ? { ...t, state: st, doneAt: st === 'done' ? new Date().toISOString() : null } : t)) },
-  }));
+  const add = (h: Omit<Heart, 'id' | 'at'>) => update(x => ({ ...x, hearts: [...(x.hearts ?? []), { ...h, id: uid('hr'), at: new Date().toISOString() }] }));
+  const patch = (id: string, p: Partial<Heart>) => update(x => ({ ...x, hearts: (x.hearts ?? []).map(h => (h.id === id ? { ...h, ...p } : h)) }));
+  const fromCand = (c: HeartCandidate, status: Heart['status']) => add({ text: c.text, source: c.source, status, edited: false, from: c.from });
+  const startEdit = (key: string, t: string) => { setEditKey(key); setEditText(t.slice(0, HEART_MAX)); };
+  const saveOwn = () => { const t = text.trim().slice(0, HEART_MAX); if (!t) return; add({ text: t, source: 'user_statement', status: 'confirmed', edited: false, from: null }); setText(''); };
 
-  const adjust = async () => {
-    if (!level) return;
-    setBusy(true);
-    const ok = await generatePlan(d, update, setErr, { level, weeklyHours: Number(hours) });
-    if (ok) update(x => ({ ...x, stage: 'plan', compass: x.compass.reflectionEdited ? x.compass : { ...x.compass, nextReflectionOn: suggestFor(x) } }));
-    setBusy(false);
-  };
-
-  const TaskRow = ({ t }: { t: Draft['plan']['tasks'][number] }) => (
-    <div className={s.item}>
-      <div className={`${s.itemText} ${state(t) === 'done' ? s.itemDel : ''}`}>{t.title}</div>
-      <div className={s.row}>
-        {t.due && <span className={s.badge}>期限 {t.due}</span>}
-        {t.id === p.firstTaskId && <span className={s.badge}>最初の一歩</span>}
-        {(Object.keys(TASK_STATE_LABELS) as TaskState[]).map(st => (
-          <button key={st} className={`${s.btn} ${state(t) === st ? '' : s.ghost}`} aria-pressed={state(t) === st} aria-label={`${t.title}を${TASK_STATE_LABELS[st]}にする`} onClick={() => setState(t.id, st)}>{TASK_STATE_LABELS[st]}</button>
-        ))}
-      </div>
+  // 部品(コンポーネント)にすると入力のたびに作り直されて文字が打てなくなるため、関数として呼ぶ
+  const editor = (onSave: (t: string) => void) => (
+    <div className={j.row}>
+      <input type="text" className={j.input} maxLength={HEART_MAX} value={editText} onChange={e => setEditText(e.target.value)} aria-label="自分の言葉で書き直す" />
+      <button className={s.btn} disabled={!editText.trim()} onClick={() => { onSave(editText.trim()); setEditKey(null); }}>この言葉で残す</button>
+      <button className={`${s.btn} ${s.ghost}`} onClick={() => setEditKey(null)}>やめる</button>
     </div>
   );
 
   return (
     <>
-      <h1>My Compass</h1>
-      <div className={s.card}>
-        <span className={s.small}>あなたが確定した未来</span>
-        <div style={{ fontSize: 22, lineHeight: 1.7 }} aria-label="確定した未来像">{d.future.text}</div>
+      <div>
+        <div className={j.eyebrow}>Compass</div>
+        <h1>わたしのこころが動くこと</h1>
       </div>
-      <div className={s.card}>
-        <div className={s.itemText}>目標:{p.goal}</div>
-        <div className={s.itemText}>期限:{p.deadline}(あと{left}日)</div>
-        {route && <div className={s.itemText}>選んだルート:{route.title}</div>}
-        <div className={s.itemText}>挑戦レベル:{p.level && LEVEL_LABELS[p.level]} / 週{p.weeklyHours}時間</div>
-        {p.status !== 'confirmed' && <span className={s.badge}>計画は未確定(確認すると確定します)</span>}
-      </div>
+      <p className={s.lead}>心が動いたこと、大切にしたいことを、あなたの言葉で残す場所です。ここに並ぶのは、あなたが書いたものと、あなたが「これだ」と選んだものだけです。</p>
 
       <div className={s.card}>
-        <strong>いま優先したいこと</strong>
-        {priority.length === 0 && <span className={s.small}>未完了のタスクはありません</span>}
-        {priority.map(t => <TaskRow key={t.id} t={t} />)}
+        <strong>あなたの言葉で残す</strong>
+        <input type="text" className={j.input} maxLength={HEART_MAX} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveOwn(); }}
+          aria-label="こころが動くこと" placeholder="たとえば: 作っている時間 / 人の笑顔 / 朝の静けさ" />
+        <div className={s.row}><button className={s.btn} disabled={!text.trim()} onClick={saveOwn}>残す</button></div>
       </div>
 
-      <div className={s.card}>
-        <strong>次回の振り返り日</strong>
-        <input type="date" aria-label="次回の振り返り日" min={today} value={d.compass.nextReflectionOn ?? ''}
-          onChange={e => update(x => ({ ...x, compass: { ...x.compass, nextReflectionOn: e.target.value || null, reflectionEdited: true } }))} />
-        {suggested && <span className={s.note}>提案:{suggested}(挑戦レベルと最初の一歩の期限から決めた目安です。いつでも変えられます){d.compass.nextReflectionOn !== suggested && <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, compass: { ...x.compass, nextReflectionOn: suggested, reflectionEdited: false } }))}>提案に戻す</button>}</span>}
-        <span className={s.note}>アプリ内の案内のみです(外部への通知はありません)。</span>
-      </div>
-
-      <div className={s.card}>
-        <strong>行動を確かめる期間</strong>
-        <label className={s.small}>計画の確定から(日)
-          <input type="number" min={1} max={90} aria-label="観察期間(日)" value={d.compass.observationDays}
-            onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 90) update(x => ({ ...x, compass: { ...x.compass, observationDays: n } })); }} />
-        </label>
-        <span className={s.note}>この期間内に、1つ以上の行動があなたの記録で確認できたかを、全体の指標として数えます。初期設定は14日です。</span>
-      </div>
-
-      <div className={s.card}>
-        <strong>挑戦レベルと活動時間を変える</strong>
-        <div className={s.row}>
-          {(Object.keys(LEVEL_LABELS) as Level[]).map(l => <button key={l} className={`${s.btn} ${level === l ? '' : s.ghost}`} aria-pressed={level === l} onClick={() => setLevel(l)}>{LEVEL_LABELS[l]}</button>)}
+      <div className={s.card} data-testid="hearts">
+        <strong>いま、こころが動くこと</strong>
+        {mine.length === 0 && <span className={s.small}>まだありません。思いついたときに、ひとつずつで大丈夫です。</span>}
+        <div className={j.chips}>
+          {mine.map(h => editKey === h.id ? (
+            <div key={h.id} style={{ width: "100%" }}>{editor(t => patch(h.id, { text: t.slice(0, HEART_MAX), edited: true, source: "user_statement" }))}</div>
+          ) : (
+            <span key={h.id} className={j.chip} data-testid="heart-chip">
+              {h.text}
+              {h.source === 'ai_hypothesis' && <span className={j.tag}>候補から選んだ</span>}
+              <button className={j.chipBtn} onClick={() => startEdit(h.id, h.text)} aria-label={`${h.text}を書き直す`}>書き直す</button>
+              <button className={j.chipBtn} onClick={() => patch(h.id, { status: 'deleted' })} aria-label={`${h.text}を外す`}>外す</button>
+            </span>
+          ))}
         </div>
-        <label className={s.small}>週に確保できる時間(時間)<input type="number" min={0.5} step={0.5} aria-label="週の時間(調整)" value={hours} onChange={e => setHours(e.target.value)} /></label>
-        <button className={s.btn} disabled={busy || !changed} onClick={adjust}>{busy ? '調整しています…' : 'この条件で計画を調整する'}</button>
-        <span className={s.note}>調整すると新しい計画を作り、前の計画は履歴に残ります。確認してから確定します。</span>
       </div>
 
-      <div className={s.card}>
-        <strong>すべてのタスク</strong>
-        {p.milestones.map(m => (
-          <div key={m.id}>
-            <div className={s.small}>{m.title}</div>
-            {p.tasks.filter(t => t.milestoneId === m.id).map(t => <TaskRow key={t.id} t={t} />)}
-          </div>
-        ))}
-      </div>
+      {cands.length > 0 && (
+        <div className={s.card}>
+          <strong>もしかしたら…</strong>
+          <span className={s.note}>あなたの記録から拾った候補です。「AIの推測」は外れていることもあります。あなたが選ぶまでは、ここには並びません。</span>
+          {cands.map(c => (
+            <div key={c.key} className={j.candidate} data-testid="heart-candidate">
+              <span className={`${j.tag} ${c.source === 'ai_hypothesis' ? j.tagAi : ''}`}>{c.label}</span>
+              {editKey === c.key
+                ? editor(t => add({ text: t.slice(0, HEART_MAX), source: "user_statement", status: "confirmed", edited: true, from: c.from }))
+                : <>
+                    <div className={j.candText}>{c.text}</div>
+                    <div className={s.row}>
+                      <button className={s.btn} onClick={() => fromCand(c, 'confirmed')}>これだ</button>
+                      <button className={`${s.btn} ${s.ghost}`} onClick={() => startEdit(c.key, c.text)}>書き直す</button>
+                      <button className={`${s.btn} ${s.ghost}`} onClick={() => fromCand(c, 'deleted')}>ちがう</button>
+                      <button className={`${s.btn} ${s.ghost}`} onClick={() => fromCand(c, 'held')}>保留</button>
+                    </div>
+                  </>}
+            </div>
+          ))}
+        </div>
+      )}
 
+      {held.length > 0 && (
+        <div className={s.card}>
+          <strong>保留にしたもの</strong>
+          {held.map(h => (
+            <div key={h.id} className={s.item}>
+              <div className={s.itemText}>{h.text}</div>
+              <div className={s.row}>
+                <button className={`${s.btn} ${s.ghost}`} onClick={() => patch(h.id, { status: 'confirmed' })}>これだ</button>
+                <button className={`${s.btn} ${s.ghost}`} onClick={() => patch(h.id, { status: 'deleted' })}>ちがう</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className={s.note}>行動計画・優先したいこと・振り返り日は Action Plan にあります。Compass は計画とは別に、あなたの心の向きを残しておく場所です。</p>
       <div className={s.row}>
-        <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'plan', plan: { ...x.plan, status: 'draft' } }))}>行動計画を編集する</button>
-        <button className={s.btn} onClick={() => update(x => ({ ...x, stage: 'reflect' }))}>振り返りへ</button>
+        {d.plan.generated && <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'plan' }))}>Action Planへ</button>}
+        <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'reflect' }))}>振り返りへ</button>
       </div>
     </>
   );

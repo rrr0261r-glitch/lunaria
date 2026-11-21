@@ -77,6 +77,7 @@ ${(c.turns ?? []).map(t => `Q: ${t.question}\nA: ${t.answer}`).join('\n') || '(�
 本人が確定した未来像に対して、「異なる3つ」の実現ルートを提案する。決めるのは本人。
 - 3つは方向性が違うこと(例: 段階的 / 集中して一気に / 周囲を巻き込む)。同じ項目で比較できるよう、すべてのルートに全項目を入れる。
 - 各項目: title(短い名前), policy(方針), milestones(2〜5), period(期間の目安), burden(費用・時間の負担), obstacles, countermeasures, alternatives(代替案)。
+- 短く書く: title は20字以内、policy は80字以内、period・burden は40字以内、配列の各項目は60字以内。obstacles・countermeasures・unverified は各3つまで、alternatives は2つまで。
 - 制度・費用・相場などの外部情報は断定しない。確認が必要なことは unverified に「〜は未確認」として挙げる。
 - 成功確率・%・「必ず成功」などの根拠のない数値や断定は書かない。能力の評価もしない。
 ${(c.avoidTitles?.length ? `- 次の案とは別の方向性にする: ${c.avoidTitles.join(' / ')}\n` : '')}

@@ -1,7 +1,7 @@
 -- LUNARIA: 適用前の確認・適用状況の確認(読み取り専用。何も変更しない)
 -- Supabase の SQL Editor に貼り付けて Run。結果は1つの表で出る。
 --   result: OK = 問題なし / NG = 止まって確認が必要 / INFO = 参考情報
--- 適用前・0001 のあと・0002 のあと・0003 のあと、のそれぞれで実行してよい。
+-- 適用前・0001 のあと・0002 のあと・0003 のあと・0004 のあと、のそれぞれで実行してよい。
 
 with
 expected(name, mig) as (values
@@ -34,6 +34,10 @@ checks(ord, item, result, detail) as (
   select 6, '0003 の状態', case when t3 = 0 or (t3 = 5 and k3) then (case when t3 = 5 then 'INFO' else 'OK' end) else 'NG' end,
          case when t3 = 0 then '未適用(0002 のあとに実行)' when t3 = 5 and k3 then '適用済み' else '一部だけ存在: ' || (select string_agg(name, ', ') from present where mig = '0003' and ok) end
   from s
+  union all
+  select 6.5, '0004 の状態(Journey を古い版で上書きしない)', 'INFO',
+         case when exists (select 1 from pg_trigger where tgname = 'trg_journeys_a_keep_newer' and not tgisinternal) then '適用済み'
+              when (select t1 from s) = 15 then '未適用(0003 のあとに実行)' else '0003 のあとに実行' end
   union all
   select 7, '関数名の衝突がない', case when (select count(*) from present where ok) = 0
            and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('lunaria_set_updated_at', 'lunaria_keep_newer_client_version'))

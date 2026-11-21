@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { resolveAiMode } from './mode';
 
 /** モデル名は環境変数で切り替える(未設定時の既定。公式の最新名を確認して変更すること) */
-export const DEFAULT_MODEL = 'gpt-5.6-terra';
+export const DEFAULT_MODEL = 'gpt-6.1-sol';
 export const aiModel = () => process.env.OPENAI_MODEL || DEFAULT_MODEL;
 /** 実APIを呼んでよい状態か(モード判定は lib/ai/mode.ts に一元化) */
 export const aiAvailable = () => resolveAiMode().mode === 'openai';

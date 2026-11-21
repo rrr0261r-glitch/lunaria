@@ -190,7 +190,7 @@ Journal の端末内のデータ統一と追記型履歴は今回作り直しま
 
 ### 技術的な課題
 3. ~~Journal はまだ端末保存のみ~~ → Phase 5 で同期・アカウント分離を実装(本番未検証、0003 未適用)。
-4. `OPENAI_MODEL` 未設定時の既定値 `gpt-5.6-terra` は実在を確認していない。本番では `OPENAI_MODEL` を必ず設定すること。
+4. `OPENAI_MODEL` 未設定時の既定値 `gpt-6.1-sol` は実在を確認していない。本番では `OPENAI_MODEL` を必ず設定すること。
 5. ~~Journal 系 API が認証確認なしで OpenAI を呼ぶ~~ → Phase 5 で実API時はログイン確認+回数制限。モック時は analyze-mood が既定値、他は 503(`ai_unavailable`, `mock:true`)。
 6. ~~AI ルートに回数制限が無い~~ → Phase 5 で実装。
 7. 「これまでの Journey」(保管庫)は端末内のみ。別端末でクラウドから復元する機能は無い(行は `archived` として同期はされる)。

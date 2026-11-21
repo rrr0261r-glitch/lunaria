@@ -79,7 +79,7 @@ def no_change_flow(pg,posts,until):
     pg.wait_for_selector('h1:text-is("My Evolution")')
     pg.click('button:text-is("記録から探してみる")'); pg.wait_for_selector('text=変化と言える記録は見つかっていません')
     print('no change -> no fabricated hypothesis:', pg.get_by_text('AIの仮説').count()==0)
-    print('continue returns to Compass:', (pg.click('button:text-is("今の計画を継続する")'), pg.wait_for_selector('h1:text-is("My Compass")'))[1] is not None)
+    print('continue returns to Action Plan:', (pg.click('button:text-is("今の計画を継続する")'), pg.wait_for_selector('h1:text-is("Action Plan")'))[1] is not None)
 
 with sync_playwright() as p:
     run(p, mk('compass'), main_flow)

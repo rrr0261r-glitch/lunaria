@@ -5,6 +5,7 @@ import s from '../explore/explore.module.css';
 import { ai, todayStr } from '@/lib/mvp/client';
 import { LEVEL_LABELS, confirmedFacts, suggestReflectionDate, uid, type Draft, type Level, type PlanBody, type Route } from '@/lib/mvp/journey';
 import type { AiPlan, AiRoute } from '@/lib/mvp/schema';
+import { ActionPlanBoard } from './ActionPlan';
 
 interface Props { d: Draft; update: (fn: (x: Draft) => Draft) => void; setErr: (e: string | null) => void }
 const lines = (a: string[]) => a.join('\n');
@@ -175,6 +176,9 @@ export function PlanStage({ d, update, setErr }: Props) {
   const add = (milestoneId: string) => setPlan({ tasks: [...p.tasks, { id: uid('tk'), milestoneId, title: '新しいタスク', due: p.deadline || null, priority: 2, minutes: 30, source: 'user', state: 'todo', doneAt: null }] });
   const canConfirm = p.generated && p.tasks.length > 0 && !!p.firstTaskId && p.tasks.some(t => t.id === p.firstTaskId);
 
+  // 確定した計画は Action Plan(優先タスク・振り返り日・条件の調整)として見せる。編集すると下の画面に戻る
+  if (locked) return <ActionPlanBoard d={d} update={update} setErr={setErr} />;
+
   return (
     <>
       <h1>行動計画</h1>
@@ -229,16 +233,11 @@ export function PlanStage({ d, update, setErr }: Props) {
       {p.generated && !p.firstTaskId && <p className={s.note}>「最初の一歩」を1つ選んでください(確定に必要です)。</p>}
       <div className={s.row}>
         <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'strategy' }))}>ルートにもどる</button>
-        {!locked
-          ? <button className={s.btn} disabled={!canConfirm} onClick={() => setPlan({ status: 'confirmed', firstConfirmedAt: p.firstConfirmedAt ?? new Date().toISOString() })}>この計画で確定する</button>
-          : <button className={`${s.btn} ${s.ghost}`} onClick={() => setPlan({ status: 'draft' })}>あとから直す</button>}
+        <button className={s.btn} disabled={!canConfirm} onClick={() => update(x => {
+          const confirmed = { ...x, plan: { ...x.plan, status: 'confirmed' as const, firstConfirmedAt: x.plan.firstConfirmedAt ?? new Date().toISOString() } };
+          return { ...confirmed, compass: x.compass.nextReflectionOn ? x.compass : { ...x.compass, nextReflectionOn: suggestFor(confirmed) } };
+        })}>この計画で確定する</button>
       </div>
-      {locked && (
-        <div className={s.row}>
-          <p className={s.note}>行動計画を確定しました。</p>
-          <button className={s.btn} onClick={() => update(x => ({ ...x, stage: 'compass', compass: x.compass.nextReflectionOn ? x.compass : { ...x.compass, nextReflectionOn: suggestFor(x) } }))}>My Compassへ</button>
-        </div>
-      )}
     </>
   );
 }

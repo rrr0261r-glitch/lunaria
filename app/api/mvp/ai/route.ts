@@ -10,6 +10,8 @@ import { parseHistoryFindings, parseHistoryReflect } from '@/lib/history/schema'
 
 const ACTIONS: MvpAction[] = ['explore_turn', 'discovery', 'future_turn', 'routes', 'plan', 'reflect_turn', 'insights', 'perspectives', 'history_reflect', 'history_discover'];
 const LEVELS = ['own_pace', 'steady', 'serious'];
+/** 出力の上限(トークン)。ルート3案・行動計画は長い JSON になり 1200 だと途中で切れる(実APIで確認) */
+const maxTokensFor = (a: MvpAction) => (a === 'routes' || a === 'plan' ? 3000 : 1200);
 // モック: MVP_MOCK=1 / LUNARIA_AI_MODE=mock / APIキー未設定 のとき(費用ゼロ。応答に mock:true を付け、画面で明示する)
 
 function userText(c: MvpContext) {
@@ -133,7 +135,7 @@ export async function POST(req: NextRequest) {
         prompt: buildMvpPrompt(action, ctx),
         parse,
         accessToken: token,
-        maxTokens: 1200,
+        maxTokens: maxTokensFor(action),
       });
   // 不正な応答(JSON でない・検証に通らない)は 502、時間切れは 504。中身は返さない
   if (!result.ok) return NextResponse.json({ error: result.error.startsWith('invalid') ? 'invalid_ai_response' : result.error }, { status: result.error === 'ai_unavailable' ? 503 : result.error === 'timeout' ? 504 : 502 });

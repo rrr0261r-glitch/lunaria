@@ -1,0 +1,89 @@
+/* Compass(こころが動くこと)と My Journey(歩いてきた道のり)の見た目。
+   基本の色・余白は explore.module.css(セージグリーンと生成り)に合わせ、差し色を少しだけ足す。 */
+.wrap { --ink: #3d4a3f; --ink2: #5d6d5f; --mute: #8a9a8b; --sage: #5d7260; --sage2: #7f967f; --line: rgba(120,140,120,.22);
+  --heart: #c9786a; --heartBg: #f8e8e1; --gold: #b8964a; --goldBg: #f5ecd6; --wis: #8c80ad; --wisBg: #ece8f3; --paper: rgba(255,255,255,.66);
+  min-height: 100vh; padding: 28px 16px 120px; background: radial-gradient(120% 60% at 80% 0%, #f6ecdf 0%, transparent 60%), linear-gradient(#e9eee6, #f4f1e8 60%);
+  color: var(--ink); font-family: var(--fm, serif); box-sizing: border-box; overflow-x: hidden; }
+.inner { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.eyebrow { font-size: 11px; letter-spacing: .24em; color: var(--mute); text-transform: uppercase; }
+.title { font-size: 22px; font-weight: 500; letter-spacing: .06em; margin: 2px 0 0; }
+.lead { font-size: 13px; line-height: 1.9; color: var(--ink2); margin: 0; }
+.section { display: flex; flex-direction: column; gap: 10px; }
+.sectionTitle { font-size: 12px; letter-spacing: .14em; color: var(--ink2); display: flex; align-items: center; gap: 10px; }
+.sectionTitle::before, .sectionTitle::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.sectionTitle::before { max-width: 18px; }
+
+/* ── こころが動くこと(チップ) ── */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; min-height: 36px; border-radius: 999px; background: var(--heartBg); color: #7a4a40; font-size: 13px; line-height: 1.5; border: 1px solid rgba(201,120,106,.25); max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.chip::before { content: '♡'; font-size: 11px; color: var(--heart); }
+.chipSoft { background: rgba(255,255,255,.7); color: var(--ink2); border-style: dashed; }
+.chipSoft::before { content: '✦'; color: var(--gold); }
+.chip:has(.chipBtn) { padding: 0 4px 0 14px; min-height: 44px; }
+.chipBtn { border: none; background: transparent; color: inherit; font: inherit; font-size: 11px; padding: 0 6px; cursor: pointer; opacity: .75; min-height: 44px; min-width: 44px; }
+.candidate { border: 1px dashed rgba(184,150,74,.55); border-radius: 18px; padding: 14px; background: rgba(255,252,244,.75); display: flex; flex-direction: column; gap: 8px; }
+.candText { font-size: 15px; line-height: 1.7; }
+.tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: #e2e8df; color: #566657; align-self: flex-start; }
+.tagAi { background: var(--goldBg); color: #7a6a3f; }
+
+/* ── 道のりの小径 ── */
+.path { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 14px 8px 6px; overflow: hidden; }
+.pathSvg { width: 100%; height: 92px; display: block; }
+.pathStone { cursor: pointer; }
+.pathLabel { font-size: 9px; fill: var(--mute); }
+
+/* ── カード ── */
+.cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 520px) { .cardsTwo { grid-template-columns: 1fr 1fr; } }
+.jcard { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; border-radius: 22px; background: var(--paper);
+  border: 1px solid var(--line); box-shadow: 0 6px 18px -12px rgba(61,74,63,.35); text-decoration: none; color: inherit; overflow: hidden; scroll-margin-top: 16px; min-width: 0; }
+.jcardNow { background: linear-gradient(135deg, rgba(255,255,255,.85), rgba(248,232,225,.75)); border-color: rgba(201,120,106,.3); }
+.jcardDone { background: linear-gradient(135deg, rgba(255,255,255,.8), rgba(245,236,214,.8)); border-color: rgba(184,150,74,.35); }
+.jcardPaused { background: linear-gradient(135deg, rgba(255,255,255,.8), rgba(236,232,243,.8)); border-color: rgba(140,128,173,.3); }
+.flower { position: absolute; right: -6px; bottom: -10px; width: 86px; height: 86px; opacity: .28; pointer-events: none; object-fit: contain; }
+.jhead { display: flex; align-items: center; gap: 10px; }
+.status { font-size: 10px; padding: 2px 9px; border-radius: 999px; background: #e2e8df; color: #566657; letter-spacing: .06em; }
+.stActive { background: var(--heartBg); color: #8a4f43; }
+.stPaused { background: var(--wisBg); color: #5e5480; }
+.stCompleted { background: var(--goldBg); color: #7a6330; }
+.stEnded { background: #ecebe6; color: #6b6a60; }
+.jtitle { font-size: 16px; line-height: 1.75; position: relative; overflow-wrap: anywhere; }
+.jtitleQuote::before { content: '「'; } .jtitleQuote::after { content: '」'; }
+.meta { font-size: 11px; color: var(--mute); display: flex; gap: 8px; flex-wrap: wrap; }
+.where { font-size: 12px; color: var(--ink2); }
+.cardBtns { display: flex; gap: 8px; flex-wrap: wrap; position: relative; }
+.btn { min-height: 44px; border: 1px solid rgba(90,110,92,.45); background: var(--sage); color: #fff; border-radius: 999px; padding: 10px 20px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.ghost { background: rgba(255,255,255,.5); color: #4a5a4c; }
+.btn:disabled { opacity: .45; cursor: default; }
+.moon { flex: none; }
+
+/* ── 詳細 ── */
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.then { display: grid; gap: 6px; padding: 16px; border-radius: 20px; background: linear-gradient(160deg, rgba(236,232,243,.7), rgba(248,232,225,.7)); border: 1px solid rgba(140,128,173,.25); }
+.thenDate { font-size: 11px; color: var(--mute); }
+.thenText { font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.arrow { font-size: 12px; color: var(--wis); padding-left: 6px; }
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding: 6px 0; }
+.tlDot { width: 9px; height: 9px; border-radius: 50%; background: var(--sage2); margin-top: 7px; box-shadow: 0 0 0 3px rgba(127,150,127,.18); }
+.tlBody { font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--sage2); }
+.dotOn { background: var(--sage2); }
+.small { font-size: 12px; color: var(--ink2); line-height: 1.8; }
+.note { font-size: 11px; color: var(--mute); line-height: 1.8; }
+.discover { font-size: 12px; line-height: 1.9; color: #6a5a2f; background: var(--goldBg); border-radius: 14px; padding: 10px 14px; }
+.discover::before { content: '✦ '; color: var(--gold); }
+.empty { text-align: center; padding: 28px 16px; }
+.offline { font-size: 11px; color: #5e5480; background: var(--wisBg); border-radius: 10px; padding: 6px 12px; align-self: flex-start; }
+.back { font-size: 12px; color: var(--ink2); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.err { font-size: 12px; color: #8a5a3a; background: #f6ebdf; border-radius: 10px; padding: 8px 12px; line-height: 1.7; }
+.input { width: 100%; box-sizing: border-box; border: 1px solid rgba(120,140,120,.35); border-radius: 12px; padding: 12px; font: inherit; font-size: 14px; line-height: 1.8; background: rgba(255,255,255,.85); color: inherit; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jcard { transition: transform .25s ease, box-shadow .25s ease; }
+  .jcard:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(61,74,63,.45); }
+  .rise { animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

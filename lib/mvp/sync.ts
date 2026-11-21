@@ -1,7 +1,7 @@
 // Draft → Supabase。idempotency_key = 下書き側のid なので、何度呼んでも重複しない。
 import { getOrCreateSession } from '@/lib/auth';
 import { mvpRepo } from './repository';
-import type { Draft } from './journey';
+import { journeySummary, type Draft } from './journey';
 import { deriveEvents } from './events';
 import type { BaseRow, Result } from './types';
 
@@ -9,7 +9,13 @@ const ids = new Map<string, { journey: string; session: string }>(); // 下書�
 const byKey = (rows: BaseRow[]) => new Map(rows.map(r => [r.idempotency_key as string, r.id]));
 const nowIso = () => new Date().toISOString();
 
+/** クラウドにこの版より新しい版がある(古い版では上書きしない)。呼び出し側はクラウドの版を取り込む */
+export const STALE = 'stale';
+
 export async function syncDraft(d: Draft): Promise<Result<true>> {
+  // 別の端末と同時に変わったため「この端末の版」として残したものは送らない。
+  // 中の記録の id が元の Journey と同じなので、送ると元の Journey の記録を付け替えてしまう
+  if (d.conflictOf) return { ok: true, data: true };
   try {
     await getOrCreateSession();
     const p = d.plan;
@@ -23,10 +29,19 @@ export async function syncDraft(d: Draft): Promise<Result<true>> {
         paused_at: d.pausedAt ?? null, ended_at: d.endedAt ?? null, end_reason: d.endReason ?? null,
         // 別の見方: AIが出した選択肢(仮説)と、本人の選択・自由記述を分けて残す
         perspectives: (d.perspectives ?? []).map(x => ({ ...x, options_source: 'ai_hypothesis', own_source: x.own ? 'user_statement' : null })),
+        // Compass: こころが動くこと(本人が書いた/選んだものと、AIの推測から選んだものを区別して残す)
+        hearts: (d.hearts ?? []).map(h => ({ id: h.id, text: h.text, status: h.status, source_type: h.source, edited: h.edited, from: h.from, at: h.at })),
+        // My Journey: 別の端末で一覧(summary)と全体(snapshot)を見るため。端末でこの版が作られた時刻も残す
+        summary: journeySummary(d),
+        snapshot: d,
+        client_updated_at: d.updatedAt,
       },
     };
-    const j = await mvpRepo.create('journeys', journeyRow);
-    if (!j.ok) return j;
+    // createMany(select の件数で判断): クラウドに新しい版があると更新が取りやめられ、0件が返る(0004 の keep_newer)
+    const jr = await mvpRepo.createMany('journeys', [journeyRow]);
+    if (!jr.ok) return jr;
+    if (!jr.data[0]) return { ok: false, error: STALE };
+    const j = { ok: true as const, data: jr.data[0] };
     let c = ids.get(d.id);
     if (!c) {
       const s = await mvpRepo.create('explore_sessions', { idempotency_key: `${d.id}:s`, journey_id: j.data.id, theme: d.theme });

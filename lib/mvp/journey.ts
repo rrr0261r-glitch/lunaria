@@ -76,6 +76,21 @@ export interface Insight {
   id: string; kind: InsightKind; text: string; evidence: EvidenceRef[]; status: DStatus; edited: boolean;
   source: 'ai_hypothesis' | 'user_statement'; wasConfirmed: boolean;
 }
+/**
+ * Compass に残す「こころが動くこと」。
+ * ・本人が書いた言葉、または候補から本人が「これだ」と選んだものだけを confirmed にする。
+ * ・AI の推測(ai_hypothesis)は、本人が選ぶまで確定した価値観として扱わない(候補としてだけ見せる)。
+ * ・「ちがう」は status=deleted で残す(同じ候補を出し直さない)。
+ */
+export type HeartStatus = 'confirmed' | 'held' | 'deleted';
+export interface HeartFrom { type: 'discovery' | 'future' | 'reflection' | 'insight'; id: string }
+export interface Heart {
+  id: string; text: string; source: 'user_statement' | 'ai_hypothesis'; status: HeartStatus; edited: boolean;
+  /** 候補から選んだときの元の記録(自分で書いたときは null) */
+  from: HeartFrom | null; at: string;
+}
+export const HEART_MAX = 60;
+
 export interface Draft {
   id: string; createdAt: string; updatedAt: string; stage: Stage;
   theme: string | null; messages: Msg[]; ready: boolean;
@@ -91,10 +106,14 @@ export interface Draft {
   history: { id: string; at: string; kind: 'goal_review'; snapshot: { futureText: string; plan: PlanBody; routeId: string | null } }[];
   plan: PlanBody & { status: 'draft' | 'confirmed'; firstConfirmedAt: string | null; generated: boolean; revisions: Revision[]; trimmed: number };
   perspectives: PerspectiveLog[];
+  /** Compass: わたしのこころが動くこと・大切にしたいこと(本人が確かめたものだけ confirmed) */
+  hearts: Heart[];
+  /** 別の端末と同時に変わっていたため、この端末の版として残したもの(元の Journey の id) */
+  conflictOf?: string | null;
   /** いったん休んでいる(再開すればそのまま続きから) */
   pausedAt: string | null;
-  /** 決めずに終えた/終えた日時。終えても記録は消さず保管する */
-  endedAt: string | null; endReason: 'undecided' | null;
+  /** 決めずに終えた/完了として残した日時。終えても記録は消さず保管する */
+  endedAt: string | null; endReason: 'undecided' | 'completed' | null;
   /** 一度でも案内(Explore→Discovery)を通ったか。以後は自由移動を前面に出す */
   guided: boolean;
   /** モック応答(実際のAIではない)を一度でも受け取ったか */
@@ -111,7 +130,7 @@ export function newDraft(): Draft {
     strategy: { routes: [], selectedId: null, reason: '', generated: false },
     compass: { nextReflectionOn: null, reflectionEdited: false, observationDays: 14 },
     reflections: [], insights: [], evolution: { generated: false, note: null }, choices: [], history: [],
-    perspectives: [], pausedAt: null, endedAt: null, endReason: null, guided: false, mockUsed: false,
+    perspectives: [], hearts: [], pausedAt: null, endedAt: null, endReason: null, guided: false, mockUsed: false,
     plan: { goal: '', deadline: '', level: null, weeklyHours: null, milestones: [], tasks: [], firstTaskId: null, status: 'draft', firstConfirmedAt: null, generated: false, revisions: [], trimmed: 0 } };
 }
 
@@ -154,7 +173,6 @@ export function stagePrereq(d: Draft, st: Stage): { need: string; goto: Stage } 
   switch (st) {
     case 'strategy': return d.future.text.trim() ? null : { need: '望む未来(Future)を書くと、実現ルートを比べられます。', goto: 'future' };
     case 'plan': return d.strategy.selectedId ? null : { need: 'ルート(Strategy)を1つ選ぶと、行動計画を作れます。', goto: 'strategy' };
-    case 'compass': return d.plan.status === 'confirmed' ? null : { need: '行動計画(Plan)を確定すると、ここに今の優先事項が並びます。', goto: 'plan' };
     case 'reflect': return d.plan.tasks.length > 0 ? null : { need: '振り返る行動(Plan のタスク)がまだありません。Journal・Journey の記録全体からの振り返りは、下の「記録全体から振り返る」からいつでもできます。', goto: 'plan' };
     default: return null;
   }
@@ -169,3 +187,96 @@ export function suggestNext(d: Draft): Stage[] {
 
 /** 何か書かれているか(空の下書きを保管庫に積まない) */
 export const hasContent = (d: Draft) => d.messages.length > 0 || d.discovery.length > 0 || !!d.future.text.trim() || d.reflections.length > 0;
+
+// ── My Journey(歩いてきた道のり) ──
+
+export type JourneyStatus = 'active' | 'paused' | 'ended' | 'completed';
+export const JOURNEY_STATUS_LABELS: Record<JourneyStatus, string> = { active: '進行中', paused: '休憩中', ended: '決めずに終えた', completed: '完了' };
+
+/** 一覧カード用の小さな要約(クラウドの journeys.payload.summary にも同じ形で入る) */
+export interface JourneySummary {
+  id: string;
+  /** 本人の言葉だけ(望む未来 → 本人の言葉の「願い」 → 最初に書いた言葉)。AI の文は使わない */
+  title: string;
+  titleFrom: 'future' | 'wish' | 'first_words' | 'none';
+  theme: string | null;
+  startedAt: string; updatedAt: string; endedAt: string | null;
+  stage: Stage;
+  /** 実際に記録がある画面(進み具合の月の満ち欠けに使う。数字や%では見せない) */
+  reached: Stage[];
+  status: JourneyStatus;
+  /** 本人が確かめた「こころが動くこと」 */
+  hearts: string[];
+}
+
+export function journeyStatus(d: Pick<Draft, 'endReason' | 'endedAt' | 'pausedAt'>): JourneyStatus {
+  if (d.endReason === 'completed') return 'completed';
+  if (d.endedAt) return 'ended';
+  if (d.pausedAt) return 'paused';
+  return 'active';
+}
+
+/** 記録がある画面(順番どおり) */
+export function reachedStages(d: Draft): Stage[] {
+  const has: Record<Stage, boolean> = {
+    explore: d.messages.some(m => m.role === 'user'),
+    discovery: d.discovery.some(i => i.status !== 'deleted'),
+    future: !!d.future.text.trim(),
+    strategy: d.strategy.routes.length > 0,
+    plan: d.plan.generated,
+    compass: (d.hearts ?? []).some(h => h.status === 'confirmed'),
+    reflect: d.reflections.length > 0,
+    evolution: d.evolution.generated || d.insights.length > 0,
+  };
+  return STAGES.map(([k]) => k).filter(k => has[k]);
+}
+
+export const confirmedHearts = (d: Draft): Heart[] => (d.hearts ?? []).filter(h => h.status === 'confirmed');
+
+export function journeySummary(d: Draft): JourneySummary {
+  const wish = d.discovery.find(i => displayKind(i.kind) === 'wish' && i.status === 'confirmed' && i.source === 'user_statement');
+  const first = d.messages.find(m => m.role === 'user');
+  const [title, titleFrom]: [string, JourneySummary['titleFrom']] =
+    d.future.text.trim() ? [d.future.text.trim(), 'future']
+    : wish ? [wish.text, 'wish']
+    : first ? [first.content.trim(), 'first_words']
+    : ['', 'none'];
+  return {
+    id: d.id, title: title.slice(0, 120), titleFrom, theme: d.theme,
+    startedAt: d.createdAt, updatedAt: d.updatedAt, endedAt: d.endedAt ?? null,
+    stage: d.stage, reached: reachedStages(d), status: journeyStatus(d),
+    hearts: confirmedHearts(d).map(h => h.text).slice(0, 12),
+  };
+}
+
+/** Compass の候補(本人の記録から拾う)。本人が選ぶまでは確定しない */
+export interface HeartCandidate { key: string; text: string; source: Heart['source']; from: HeartFrom; label: string }
+
+const firstSentence = (t: string) => (t.split(/(?<=[。！？!?])|\n/).map(x => x.trim()).find(x => x.length >= 2) ?? '').slice(0, HEART_MAX);
+
+export function heartCandidates(d: Draft, max = 5): HeartCandidate[] {
+  const used = new Set((d.hearts ?? []).flatMap(h => [h.from ? `${h.from.type}:${h.from.id}` : '', h.text.trim()]));
+  const out: HeartCandidate[] = [];
+  const push = (c: HeartCandidate) => {
+    const t = c.text.trim();
+    if (t.length < 2 || used.has(c.key) || used.has(t) || out.some(o => o.text === t)) return;
+    out.push({ ...c, text: t });
+  };
+  for (const i of d.discovery) {
+    if (displayKind(i.kind) !== 'wish' || i.status === 'deleted') continue;
+    const mine = i.source === 'user_statement';
+    push({ key: `discovery:${i.id}`, text: i.text.slice(0, HEART_MAX), source: mine ? 'user_statement' : 'ai_hypothesis', from: { type: 'discovery', id: i.id }, label: mine ? 'Discovery の「願い」(あなたの言葉)' : 'Discovery の「願い」(AIの推測)' });
+  }
+  if (d.future.text.trim()) push({ key: `future:${d.id}`, text: firstSentence(d.future.text), source: 'user_statement', from: { type: 'future', id: d.id }, label: '望む未来(あなたの言葉)' });
+  for (const r of [...d.reflections].reverse()) {
+    for (const [k, v] of [['feeling', r.feeling], ['discovery', r.discovery]] as const) {
+      if (v?.trim()) push({ key: `reflection:${r.id}:${k}`, text: firstSentence(v), source: 'user_statement', from: { type: 'reflection', id: `${r.id}:${k}` }, label: k === 'feeling' ? '振り返りで感じたこと(あなたの言葉)' : '振り返りでの発見(あなたの言葉)' });
+    }
+  }
+  for (const i of d.insights) {
+    if (i.status === 'deleted') continue;
+    const mine = i.source === 'user_statement';
+    push({ key: `insight:${i.id}`, text: i.text.slice(0, HEART_MAX), source: mine ? 'user_statement' : 'ai_hypothesis', from: { type: 'insight', id: i.id }, label: mine ? 'Evolution(あなたの言葉)' : 'Evolution の仮説(AIの推測)' });
+  }
+  return out.slice(0, max);
+}

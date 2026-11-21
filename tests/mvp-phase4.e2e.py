@@ -38,8 +38,7 @@ with sync_playwright() as p:
             except Exception: pass
             pg.wait_for_timeout(200)
         return False
-    pg.goto(B); pg.wait_for_selector('button:text-is("My Compassへ")'); print('old draft (no compass/state) loads ok')
-    pg.click('button:text-is("My Compassへ")'); pg.wait_for_selector('h1:text-is("My Compass")')
+    pg.goto(B); pg.wait_for_selector('h1:text-is("Action Plan")'); print('old draft (no compass/state) loads ok')
     print('vision shown large:', pg.locator('[aria-label="確定した未来像"]').inner_text()=='NYと東京を行き来して事業をしている')
     body=pg.inner_text('body'); print('goal/deadline/route/level:', all(x in body for x in ['NYで事業を始める',D(90),'段階的に進める','着実に進みたい','週3時間']))
     print('reflection default = suggestion (steady 7d vs first task+1):', pg.input_value('input[aria-label="次回の振り返り日"]')==D(4))
@@ -61,10 +60,10 @@ with sync_playwright() as p:
     print('regenerated -> plan stage, needs reconfirm:', pg.locator('button:text-is("この計画で確定する")').count()==1, '| level:', pg.locator('button[aria-pressed=true]:text-is("本格的に挑戦したい")').count()==1)
     until(lambda: len(posts.get('plan_revisions',{}))>=1); rv=list(posts['plan_revisions'].values())[0]
     print('previous plan kept as revision:', len(posts['plan_revisions']), '| snapshot has old level:', rv['payload']['snapshot']['level']=='steady')
-    pg.click('button:text-is("この計画で確定する")'); pg.click('button:text-is("My Compassへ")'); pg.wait_for_selector('h1:text-is("My Compass")')
+    pg.click('button:text-is("この計画で確定する")'); pg.wait_for_selector('h1:text-is("Action Plan")')
     print('new tasks reset to 未着手:', pg.locator('button[aria-pressed=true]:text-is("未着手")').count()>=1)
     print('level shown:', '本格的に挑戦したい' in pg.inner_text('body'))
-    pg.click('button:text-is("行動計画を編集する")'); pg.wait_for_selector('button:text-is("この計画で確定する")'); print('edit plan from compass ok')
-    pg.click('button:text-is("この計画で確定する")'); pg.click('button:text-is("My Compassへ")'); pg.reload(); pg.wait_for_selector('h1:text-is("My Compass")'); print('restore after reload ok')
+    pg.click('button:text-is("行動計画を編集する")'); pg.wait_for_selector('button:text-is("この計画で確定する")'); print('edit plan from action plan ok')
+    pg.click('button:text-is("この計画で確定する")'); pg.wait_for_selector('h1:text-is("Action Plan")'); pg.reload(); pg.wait_for_selector('h1:text-is("Action Plan")'); print('restore after reload ok')
     print('reflect button enabled (Phase 5):', pg.locator('button:has-text("振り返りへ")').is_enabled())
     print('pageerrors', errs); b.close()

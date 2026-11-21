@@ -10,7 +10,9 @@ import { StrategyStage, PlanStage } from './StrategyPlan';
 import { CompassStage } from './Compass';
 import { ReflectStage, EvolutionStage } from './ReflectEvolution';
 import { drafts } from '@/lib/mvp/repository';
-import { syncDraft } from '@/lib/mvp/sync';
+import { STALE, syncDraft } from '@/lib/mvp/sync';
+import { applyCloudVersion, endJourney, localStore } from '@/lib/mvp/journey-store';
+import { loadCloudSnapshot } from '@/lib/mvp/journeys-cloud';
 import {
   DKIND_HINTS, DKIND_LABELS, DKINDS, displayKind, STAGES, THEMES, confirmedFacts, hasContent, newDraft, normalizeDraft, stagePrereq, suggestNext, uid,
   type DItem, type DKind, type Draft, type Stage,
@@ -36,21 +38,46 @@ export default function JourneyFlow() {
   const [archive, setArchive] = useState<Draft[]>([]);
   const [showArchive, setShowArchive] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDone, setConfirmDone] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [addKind, setAddKind] = useState<DKind>('wish');
   const [addText, setAddText] = useState('');
   const ready = useRef(false);
 
+  /**
+   * 別の端末で進めた版がクラウドにあれば取り込む。どちらの版も消さない:
+   * この端末にも未送信の変更があれば、この端末の版を保管庫に残す(journey-store の reconcile)。
+   */
+  const pullNewer = useCallback(async (local: Draft): Promise<boolean> => {
+    const cloudDraft = await loadCloudSnapshot(local.id);
+    if (!cloudDraft) return false;
+    const r = applyCloudVersion({ draft: local, where: 'current' }, cloudDraft);
+    if (r.action === 'keep_local') return false;
+    setLocal(r.ok);
+    setArchive(localStore.archive());
+    setD(localStore.current() ?? newDraft());
+    setNotice([
+      r.where === 'archive'
+        ? 'この旅は別の端末で終えていたため、My Journey に移しました。いつでも見返せます。'
+        : '別の端末で進めた内容を取り込みました。',
+      r.action === 'conflict' ? 'この端末で書いていた版も消さずに「これまでの Journey」に残しています。' : '',
+    ].join(''));
+    return true;
+  }, []);
+
   useEffect(() => {
     const t = setTimeout(() => {
       const saved = drafts.load<Draft>(KEY);
-      setD(saved ? normalizeDraft(saved) : newDraft());
+      const cur = saved ? normalizeDraft(saved) : newDraft();
+      setD(cur);
       setArchive((drafts.load<Draft[]>(ARCHIVE) ?? []).map(normalizeDraft));
       ready.current = true;
+      if (hasContent(cur)) void pullNewer(cur);
     }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [pullNewer]);
 
   // 端末に即保存 → すこし置いてクラウドへ同期(失敗しても入力は残る。再試行できる)
   useEffect(() => {
@@ -59,10 +86,13 @@ export default function JourneyFlow() {
     const t0 = setTimeout(() => { if (alive) setCloud('pending'); }, 0);
     const t = setTimeout(async () => {
       const r = await syncDraft(d);
+      if (r.ok) localStore.markSynced(d.id, d.updatedAt);
+      // クラウドに新しい版があった(古い版では上書きしない)→ 取り込む
+      if (!r.ok && r.error === STALE && alive) { if (await pullNewer(d)) return; }
       if (alive) setCloud(r.ok ? 'synced' : 'retry');
     }, 800);
     return () => { alive = false; clearTimeout(t0); clearTimeout(t); };
-  }, [d, retryTick]);
+  }, [d, retryTick, pullNewer]);
 
   // 通信が戻ったら自動で再送する
   useEffect(() => {
@@ -92,16 +122,17 @@ export default function JourneyFlow() {
   // ── 移動・休止・終了 ──
   const go = (st: Stage) => update(x => ({ ...x, stage: st, guided: x.guided || st !== 'explore' }));
   const saveArchive = (list: Draft[]) => { setArchive(list); return drafts.save(ARCHIVE, list); };
-  /** 決めずに終える: 今の Journey を保管庫に移し(消さない)、新しい Journey を始める */
-  const endUndecided = async () => {
-    const at = new Date().toISOString();
-    const ended: Draft = { ...d, endedAt: at, endReason: 'undecided', pausedAt: null, updatedAt: at };
-    if (!saveArchive([ended, ...archive.filter(a => a.id !== d.id)])) { setLocal(false); return; }
-    const fresh = newDraft();
-    setLocal(drafts.save(KEY, fresh));
-    setD(fresh); setConfirmEnd(false); setCloud('local');
-    void syncDraft(ended); // 終えたことをクラウドにも残す(失敗しても端末の保管庫に残る)
+  /** 決めずに終える / 完了として残す: 今の Journey を保管庫に移し(消さない)、新しい Journey を始める */
+  const endNow = async (reason: 'undecided' | 'completed') => {
+    const r = endJourney(d, archive, reason);
+    if (!saveArchive(r.archive)) { setLocal(false); return; }
+    setLocal(drafts.save(KEY, r.current));
+    setD(r.current); setConfirmEnd(false); setConfirmDone(false); setCloud('local');
+    setNotice(reason === 'completed' ? '完了として残しました。My Journey からいつでも見返せます。' : null);
+    // 終えたことをクラウドにも残す(失敗しても端末の保管庫に残る)
+    void syncDraft(r.ended).then(x => { if (x.ok) localStore.markSynced(r.ended.id, r.ended.updatedAt); });
   };
+  const endUndecided = () => endNow('undecided');
   /** 保管庫の Journey を再開する。今の Journey に中身があれば入れ替えて保管庫へ(消さない) */
   const reopen = (id: string) => {
     const target = archive.find(a => a.id === id);
@@ -190,6 +221,10 @@ export default function JourneyFlow() {
             <button key={k} type="button" className={`${s.stepBtn} ${k === d.stage ? s.on : ''}`} aria-current={k === d.stage ? 'step' : undefined} onClick={() => go(k)}>{n}</button>
           ))}
         </nav>
+        <div className={s.row} style={{ justifyContent: 'space-between' }}>
+          <Link className={`${s.btn} ${s.ghost}`} href="/journey/my" data-testid="to-my-journey">My Journey ― 歩いてきた道のり</Link>
+        </div>
+        {notice && <div className={s.card} role="status"><span className={s.small}>{notice}</span></div>}
         <div className={s.row} aria-live="polite">
           <span className={s.badge} data-testid="save-state">保存状態: {local ? (hasContent(d) ? SYNC_LABEL[cloud] : SYNC_LABEL.local) : '端末に保存できていません'}</span>
           {cloud === 'retry' && <button className={`${s.btn} ${s.ghost}`} onClick={() => setRetryTick(n => n + 1)}>もう一度同期する</button>}
@@ -385,6 +420,13 @@ export default function JourneyFlow() {
                   <button className={s.btn} onClick={endUndecided}>終えて保管する</button>
                   <button className={`${s.btn} ${s.ghost}`} onClick={() => setConfirmEnd(false)}>やめる</button>
                 </>}
+            {!confirmDone
+              ? <button className={`${s.btn} ${s.ghost}`} disabled={!hasContent(d)} onClick={() => setConfirmDone(true)}>完了として残す</button>
+              : <>
+                  <span className={s.small}>この旅をひと区切りにして、完了として残します。記録は消えず、My Journey からいつでも見返せます。</span>
+                  <button className={s.btn} onClick={() => endNow('completed')}>完了として残す(確定)</button>
+                  <button className={`${s.btn} ${s.ghost}`} onClick={() => setConfirmDone(false)}>やめる</button>
+                </>}
           </div>
           <span className={s.note}>書いた内容は自動で保存されます。決めることは求めません。</span>
           {archive.length > 0 && (
@@ -392,7 +434,7 @@ export default function JourneyFlow() {
           )}
           {showArchive && archive.map(a => (
             <div key={a.id} className={s.item}>
-              <div className={s.small}>{a.createdAt.slice(0, 10)} 開始 ・ {a.endedAt ? `${a.endedAt.slice(0, 10)} ${a.endReason === 'undecided' ? '決めずに終えた' : '終えた'}` : '休止中'}</div>
+              <div className={s.small}>{a.createdAt.slice(0, 10)} 開始 ・ {a.endedAt ? `${a.endedAt.slice(0, 10)} ${a.endReason === 'undecided' ? '決めずに終えた' : a.endReason === 'completed' ? '完了' : '終えた'}` : a.conflictOf ? '別の端末と同時に変わったため、この端末の版として保管' : '休止中'}</div>
               <div className={s.itemText}>{firstUser(a).slice(0, 60) || '(まだ言葉はありません)'}</div>
               <div className={s.row}><button className={`${s.btn} ${s.ghost}`} onClick={() => reopen(a.id)}>再開する</button></div>
             </div>

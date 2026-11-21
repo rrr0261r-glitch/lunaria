@@ -14,6 +14,7 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 | 1 | `supabase/migrations/0001_mvp_core.sql` | Journey 等の15テーブル + RLS + `ai_usage` | 新しいテーブルを作るだけ |
 | 2 | `supabase/migrations/0002_scope_references.sql` | 0001 のポリシーを作り直す(他人の行を参照する行を作れなくする) | 0001 のテーブルのポリシーだけ |
 | 3 | `supabase/migrations/0003_history_sync.sql` | Journal/Reflect/仮説/保留の5テーブル + RLS、Discovery に「天秤」を追加、`ai_usage` の索引 | `discovery_items` の制約を広げるだけ(既存の行はすべて有効のまま) |
+| 4 | `supabase/migrations/0004_journey_keep_newer.sql` | My Journey(別の端末で旅を見る・再開する)のため、Journey を古い端末の版で上書きしないトリガー | 関数とトリガーの追加のみ。既存の行・列・ポリシーは変えない。再実行しても壊れない |
 
 **ローカルで確認したこと**(`tests/db/upgrade.test.mjs`, PGlite = PostgreSQL 互換):
 - 既存の `profiles` / `readings` / `daily_energy` を模したテーブルとデータは、適用後も変わらない。
@@ -34,7 +35,7 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon(public)キー、または publishable キー | 必須 | **service_role / secret キーは絶対に入れない** |
 | `LUNARIA_AI_MODE` | `mock` | 推奨 | OpenAI の課金設定が済むまでモックに固定(キーがあっても呼ばない) |
 | `OPENAI_API_KEY` | OpenAI のキー | 実AIを使う時だけ | `NEXT_PUBLIC_` を付けない |
-| `OPENAI_MODEL` | 使うモデル名 | 実AIを使う時は必須 | 既定値 `gpt-5.6-terra` は実在未確認 |
+| `OPENAI_MODEL` | 使うモデル名 | 実AIを使う時は必須 | 既定値 `gpt-6.1-sol` は実在未確認 |
 | `AI_LIMIT_PER_MINUTE` / `AI_LIMIT_PER_HOUR` / `AI_LIMIT_PER_DAY` | 例: 6 / 40 / 150 | 任意 | 未設定なら左の既定値 |
 | `AI_TIMEOUT_MS` | 例: 45000 | 任意 | 未設定なら 45 秒 |
 | `OPENAI_REASONING_EFFORT` | `low` など | 任意 | |
@@ -94,8 +95,8 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 4. 結果が **Success. No rows returned** なら成功。エラーが出た場合は、そのファイルの変更はすべて取り消されています。**次に進まず**、エラー文を共有してください
 5. `status.sql` をもう一度実行し、該当の行が「適用済み」になったことを確認
 
-順番: **0001 → 0002 → 0003**。最後の `status.sql` で次を確認:
-- 「0001 の状態」「0002 の状態」「0003 の状態」がすべて **適用済み**
+順番: **0001 → 0002 → 0003 → 0004**。最後の `status.sql` で次を確認:
+- 「0001 の状態」「0002 の状態」「0003 の状態」「0004 の状態」がすべて **適用済み**
 - NG がない(RLS が有効・DELETE ポリシーなし)
 - 「参考: 既存テーブルの行数」が 4-1 のメモと同じ
 

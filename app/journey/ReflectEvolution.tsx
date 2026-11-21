@@ -120,7 +120,7 @@ export function ReflectStage({ d, update, setErr }: Props) {
       )}
 
       <div className={s.row}>
-        <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'compass' }))}>My Compassにもどる</button>
+        <button className={`${s.btn} ${s.ghost}`} onClick={() => update(x => ({ ...x, stage: 'plan' }))}>Action Planにもどる</button>
         <button className={s.btn} disabled={d.reflections.length === 0} onClick={() => update(x => ({ ...x, stage: 'evolution' }))}>My Evolutionへ</button>
       </div>
     </>
@@ -176,7 +176,7 @@ export function EvolutionStage({ d, update, setErr }: Props) {
       return { ...base, stage: 'future' as const, future: { ...x.future, status: 'draft' as const },
         history: [...x.history, { id: uid('h'), at: new Date().toISOString(), kind: 'goal_review' as const, snapshot: { futureText: x.future.text, plan: { goal: x.plan.goal, deadline: x.plan.deadline, level: x.plan.level, weeklyHours: x.plan.weeklyHours, milestones: x.plan.milestones, tasks: x.plan.tasks, firstTaskId: x.plan.firstTaskId }, routeId: x.strategy.selectedId } }] };
     }
-    return { ...base, stage: 'compass' as const };
+    return { ...base, stage: 'plan' as const };
   });
   const shown = d.insights.filter(i => i.status !== 'deleted' && i.status !== 'confirmed');
   const confirmed = confirmedInsights(d);
