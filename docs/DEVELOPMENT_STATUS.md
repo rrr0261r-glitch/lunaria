@@ -1,9 +1,25 @@
 # LUNARIA 開発状況
 
-最終更新: 2026-11-15(Phase 5: 安全性・同期・AI品質検証)
-作業ブランチ: `phase5/safety-sync`(`phase4/history-reflect-evolution` から分岐)。ローカルの `main` もこのコミットまで fast-forward 済み(下記)。**GitHub へは未 push・本番DB未適用・本番デプロイなし**
+最終更新: 2026-11-21(My Journey・Compass の作り直し・別端末の同期・実AIの確認)
+作業ブランチ: `phase5/safety-sync`(`phase4/history-reflect-evolution` から分岐)。ローカルの `main` は `edfaacf` まで(今回の `a8009bf` 以降は未マージ)。**GitHub へは未 push・本番DB未適用・本番デプロイなし**
 
 凡例: ✅実装 / 🧪ローカル検証済み(モック・偽サーバー・PGlite)/ ❌本番未検証
+
+---
+
+## 2026-11-21 — My Journey / Compass / 別端末の同期
+
+| 項目 | 実装 | ローカル検証 | 本番 |
+|---|---|---|---|
+| Compass =「わたしのこころが動くこと」。確定は本人の言葉 or 本人が「これだ」と選んだ候補だけ。AIの推測は候補として表示(これだ/書き直す/ちがう/保留) | ✅ `app/journey/Compass.tsx`, `lib/mvp/journey.ts`(`hearts`) | 🧪 単体 + E2E | ❌ |
+| 旧 Compass の中身(優先タスク・振り返り日・条件の調整)は Action Plan へ。計画を確定するとそのまま表示 | ✅ `app/journey/ActionPlan.tsx` | 🧪 E2E(Phase 3〜6 を更新) | ❌ |
+| My Journey(`/journey/my`): カード・月の満ち欠け・道のりの小径・あのとき→いまの言葉・心が動いたことの小箱・再開・完了として残す | ✅ `app/journey/my/*`, `lib/mvp/my-journey.ts` | 🧪 E2E(2台)・スマホ幅 | ❌ |
+| 別端末の同期: `journeys.payload` に summary / snapshot / client_updated_at。一覧は要約だけ、開いた1件だけ全体を取得。新しい方を使い、両方で変わったら端末の版を保管庫に残す(端末の版はクラウドへ送らない)。オフラインは端末の控え | ✅ `lib/mvp/journey-store.ts`, `lib/mvp/journeys-cloud.ts`, `lib/mvp/sync.ts` | 🧪 単体12件 + E2E 30項目 | ❌ |
+| 0004: Journey を古い版で上書きしない(トリガー。列は増やさない) | ✅ `supabase/migrations/0004_journey_keep_newer.sql` | 🧪 PGlite | ❌ 未適用 |
+| 実AI(`gpt-6.1-sol`, reasoning low)で Journey の AI 14回を確認。Strategy/Plan の出力上限を 3000 に、Strategy の指示に文字数の目安 | ✅ | 🧪 実API(合計 約$0.15)。Strategy 5/5 合格 | ❌ |
+
+残る注意点: 「この端末の版」(同時編集)はその端末だけに残る / 匿名のときに別の端末だけで作った旅はメール登録後に移せない / 本番の Supabase・実機スマホでは未確認。
+本番の確認手順は `docs/PRODUCTION_SETUP.md` の 4〜8 章。
 
 ---
 

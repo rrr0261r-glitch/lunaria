@@ -1,6 +1,6 @@
 # LUNARIA 本番接続の手順(Supabase / Vercel)
 
-最終更新: 2026-11-15 / 対象コミット: `phase5/safety-sync` の最新
+最終更新: 2026-11-21 / 対象コミット: `phase5/safety-sync` の `a8009bf`(My Journey・Compass・別端末同期)
 **Claude は本番DBの変更・push・デプロイをしていません。** この手順はユーザーが管理画面で行うためのものです。
 Supabase・Vercel の画面の表記は、ダッシュボードの更新で少し変わることがあります。
 
@@ -35,13 +35,12 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon(public)キー、または publishable キー | 必須 | **service_role / secret キーは絶対に入れない** |
 | `LUNARIA_AI_MODE` | `mock` | 推奨 | OpenAI の課金設定が済むまでモックに固定(キーがあっても呼ばない) |
 | `OPENAI_API_KEY` | OpenAI のキー | 実AIを使う時だけ | `NEXT_PUBLIC_` を付けない |
-| `OPENAI_MODEL` | 使うモデル名 | 実AIを使う時は必須 | 既定値 `gpt-6.1-sol` は実在未確認 |
+| `OPENAI_MODEL` | `gpt-6.1-sol` | 実AIを使う時は必須 | 2026-11-21 にこのアカウントで利用できることを確認済み(テスト費用 約$0.15) |
 | `AI_LIMIT_PER_MINUTE` / `AI_LIMIT_PER_HOUR` / `AI_LIMIT_PER_DAY` | 例: 6 / 40 / 150 | 任意 | 未設定なら左の既定値 |
 | `AI_TIMEOUT_MS` | 例: 45000 | 任意 | 未設定なら 45 秒 |
-| `OPENAI_REASONING_EFFORT` | `low` など | 任意 | |
+| `OPENAI_REASONING_EFFORT` | `low` | 推奨 | 考える量。多いと出力の上限に達して答えが切れることがある(テストは `low` で実施) |
 
 本番に**設定しない**もの: `MVP_MOCK`, `EXPLORE_MOCK`(開発・テスト用)、`ANTHROPIC_API_KEY`(アプリでは使わない)。
-`.env.local` には `OPENAI_API_KEY` が2行あります(後の行が使われます)。整理をおすすめします(Claude は値を見ていません)。
 
 ---
 
@@ -49,10 +48,13 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 
 1. Supabase: 確認 → 認証の設定 → SQL の適用(このファイルの 4 章)
 2. Vercel: 環境変数を設定(2 章)
-3. GitHub へ push(ローカルの `main` はこの作業を含むところまで進めてあります)→ Vercel が自動でデプロイ
-4. 2つのアカウントで確認(5 章)
+3. GitHub へ push → Vercel が自動でデプロイ。
+   いまの作業は `phase5/safety-sync` ブランチにあり、ローカルの `main` より1コミット進んでいます(`a8009bf`)。`main` も GitHub には未 push です。
+   `main` に取り込む(マージ)か、Vercel のプレビュー(ブランチごとのURL)で先に確認するかを選んでください
+4. 2つのアカウントで確認(5 章)→ My Journey の確認(6 章)→ スマホの確認(7 章)
 
 **SQL を適用する前にデプロイしない**でください(同期が「再試行が必要」のままになり、Journey で「天秤」カードを作ると Journey の同期も失敗します。端末の記録は消えません)。
+0004 だけ適用し忘れた場合も、アプリは動きます。ただし、古い端末からの同期で、別の端末で進めた Journey が古い版に戻ることがあります(どの版も端末には残ります)。
 
 ---
 
@@ -103,6 +105,7 @@ Supabase・Vercel の画面の表記は、ダッシュボードの更新で少�
 ### 4-4. 画面での確認
 1. 左のメニュー **Table Editor**: `journeys` 〜 `held_revisits` の20テーブルがあり、どのテーブルにも「RLS disabled」「Unrestricted」の表示がないこと
 2. 左のメニュー **Authentication → Policies**: 新しいテーブルにそれぞれ select / insert / update のポリシーがあること(`journal_revisions` は select / insert のみ)
+3. 左のメニュー **Database → Triggers**: `journeys` に `trg_journeys_a_keep_newer` と `trg_journeys_updated` の2つがあること(0004)
 
 ---
 
@@ -135,3 +138,64 @@ order by 1, 2;
 | 12 | 占星術(星読み)・暦・月の振り返りを開く | これまでどおり表示される(`LUNARIA_AI_MODE=mock` の間は、AI の文章を作る部分は「失敗」表示になる) |
 
 うまくいかないとき: `/account` の「記録の保存」の表示と、ブラウザの開発者ツール(Console / Network)のエラー、`status.sql` の結果を共有してください。
+
+---
+
+## 6. My Journey・Compass の確認(別の端末で旅を見る)
+
+アカウント A でログインしたまま、ブラウザ1(PC)と端末2(スマートフォン)を使います。
+確認用SQL(SQL Editor。旅ごとに1行・要約と全体の写しが入っているか):
+
+```sql
+select user_id, idempotency_key, status,
+       payload->'summary'->>'title'  as title,
+       payload->'summary'->>'status' as summary_status,
+       payload->>'client_updated_at' as client_updated_at,
+       (payload ? 'snapshot')        as has_snapshot,
+       jsonb_array_length(coalesce(payload->'hearts', '[]')) as hearts
+from journeys order by updated_at desc limit 20;
+```
+
+| # | 操作 | 期待する結果 |
+|---|---|---|
+| 1 | ブラウザ1で「旅路」→ Explore に1文書いて送る | 保存状態が「クラウドと同期済み」。確認用SQLに1行(`has_snapshot` = true) |
+| 2 | 上の画面名から **Compass** を開く(計画が無くても開ける)→「作ること」と書いて「残す」 | チップで表示。SQL の `hearts` が 1 |
+| 3 | Discovery の「願い」などがあれば、Compass の「もしかしたら…」に候補が出る | 「(AIの推測)」の候補は、「これだ」を押すまで上の一覧に**入らない** |
+| 4 | 旅路の上の「My Journey ― 歩いてきた道のり」を開く | 「いま歩いている旅」にカード。月の満ち欠け・本人の言葉・「作ること」。横にはみ出さない |
+| 5 | 端末2で A にログイン →「旅路」→「My Journey」 | ブラウザ1の旅が「☁ クラウド」付きで1枚だけ出る |
+| 6 | 端末2でカードを開く →「続きから再開」→ Explore に1文足す | 足した文が同期される。SQL の行は**増えない**(1行のまま) |
+| 7 | ブラウザ1で「旅路」を開き直す | 「別の端末で進めた内容を取り込みました」と表示され、端末2の文が見える |
+| 8 | 端末2を機内モードにして1文書く → ブラウザ1でも1文書く → 端末2の通信を戻して開き直す | どちらの文も消えない。新しい方が「いま」の旅、もう一方は「これまでの Journey」に「この端末の版として保管」と残る。SQL は1行のまま |
+| 9 | 端末2の My Journey で旅を開き「完了として残す」→「(確定)」 | 「これまでの旅」に「完了」で残る。SQL の `status` = archived、`summary_status` = completed |
+| 10 | ブラウザ1で My Journey → 旅路を開く | My Journey でも「完了」。旅路では「別の端末で終えていたため、My Journey に移しました」と出て、新しい旅を始められる |
+| 11 | B でログインして My Journey を開く | **A の旅が一切出ない** |
+| 12 | Plan で行動計画を作って確定する | そのまま「Action Plan」(優先タスク・振り返り日・条件の調整)が表示される。Compass には計画が出ない |
+
+---
+
+## 7. スマートフォンでの表示確認
+
+iPhone(Safari)と Android(Chrome)の両方で、できれば縦向き・横向きの両方を見ます。
+
+| # | 画面 | 確認すること |
+|---|---|---|
+| 1 | すべての画面 | 横にスクロールしない(はみ出しがない)。文字が小さすぎない |
+| 2 | 旅路(8画面の切り替え) | 画面名のボタンが指で押しやすい(誤って隣を押さない) |
+| 3 | 入力欄(Explore・Compass・Reflect) | 文字を打ってもカーソルが外れない。日本語の変換中に Enter を押しても勝手に送られない |
+| 4 | 入力中 | キーボードで入力欄やボタンが隠れたままにならない。下のナビが入力の邪魔をしない |
+| 5 | My Journey | カード・押し花・月の満ち欠けが崩れない。小径の月を押すと、そのカードへ移動する |
+| 6 | Compass | チップの「書き直す」「外す」が押しやすい |
+| 7 | 通信が弱い場所 | 「同期待ち」→「同期済み」に変わる。失敗したら「もう一度同期する」で直る |
+| 8 | 文字を大きくする設定(OS のアクセシビリティ) | 文字が重ならず、ボタンが押せる |
+
+気になった画面は、スクリーンショットと端末名・ブラウザ名を一緒に共有してください。
+
+---
+
+## 8. 実AIへの切り替え(SQL と 5〜7 章の確認が済んでから)
+
+1. OpenAI の管理画面で、残高と月の上限(Budget)を確認する(上限は $5〜10 がおすすめ)
+2. Vercel の環境変数: `OPENAI_API_KEY`、`OPENAI_MODEL=gpt-6.1-sol`、`OPENAI_REASONING_EFFORT=low` を設定し、`LUNARIA_AI_MODE` を削除 → 再デプロイ
+3. ログインした状態で、Journey の Explore → Discovery → Future → Strategy → Plan を1回通す。画面に「モック応答です」が出ないこと
+4. Supabase の `ai_usage` に回数が記録されていること。OpenAI の **Usage** で金額を確認(1回の通しで $0.1 前後の見込み)
+5. 問題があれば `LUNARIA_AI_MODE=mock` を設定し直して再デプロイ(すぐにモックへ戻せる)
