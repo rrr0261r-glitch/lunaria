@@ -6,7 +6,8 @@ import { makeDb, as, A, B } from './harness.mjs';
 import { buildPreviewSql } from '../../supabase/preview/build.mjs';
 
 const file = readFileSync(new URL('../../supabase/preview/setup_preview.sql', import.meta.url), 'utf8');
-assert.equal(file, buildPreviewSql(), 'setup_preview.sql is stale: run `node supabase/preview/build.mjs`');
+const lf = s => s.replace(/\r\n/g, '\n'); // 改行コードの違い(Windows の取り出し)は無視する
+assert.equal(lf(file), lf(buildPreviewSql()), 'setup_preview.sql is stale: run `node supabase/preview/build.mjs`');
 
 const db = await makeDb({ migrations: false });
 await db.exec(file.replace(/create extension if not exists pgcrypto;/g, ''));
