@@ -9,6 +9,8 @@
 -- ・journal_revisions は追記専用(UPDATE ポリシーなし)。訂正前の版を消さない。
 -- 全体を1つのトランザクションで実行する。途中で失敗したら、このファイルの変更はすべて取り消される。
 begin;
+-- 更新時刻を進める関数(新しい版の 0001 と同じ。古い版の 0001 が適用された本番にはこの名前が無いため、ここでも用意する)
+create or replace function public.lunaria_set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); new.version = old.version + 1; return new; end $$;
 -- ── Discovery: 天秤(tradeoff)を追加。旧 ID(possibility)は過去の行のために残す ──
 alter table public.discovery_items drop constraint if exists discovery_items_kind_check;
 alter table public.discovery_items add constraint discovery_items_kind_check

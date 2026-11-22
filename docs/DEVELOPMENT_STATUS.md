@@ -18,6 +18,8 @@
 | 0004: Journey を古い版で上書きしない(トリガー。列は増やさない) | ✅ `supabase/migrations/0004_journey_keep_newer.sql` | 🧪 PGlite | ❌ 未適用 |
 | 実AI(`gpt-6.1-sol`, reasoning low)で Journey の AI 14回を確認。Strategy/Plan の出力上限を 3000 に、Strategy の指示に文字数の目安 | ✅ | 🧪 実API(合計 約$0.15)。Strategy 5/5 合格 | ❌ |
 
+| 本番の状態(2026-11-22、読み取りのみ): 0001 のテーブルあり・0003 なし。古い版の 0001 の可能性 → 0002b(修復)を追加、0003 は古い 0001 でも動くように | ✅ `0002b_repair_old_0001.sql`, `status.sql` | 🧪 PGlite(問題の再現と修復) | ❌ 未適用 |
+
 残る注意点: 「この端末の版」(同時編集)はその端末だけに残る / 匿名のときに別の端末だけで作った旅はメール登録後に移せない / 本番の Supabase・実機スマホでは未確認。
 本番の確認手順は `docs/PRODUCTION_SETUP.md` の 4〜8 章。
 

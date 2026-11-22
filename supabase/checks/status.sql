@@ -43,6 +43,15 @@ checks(ord, item, result, detail) as (
            and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('lunaria_set_updated_at', 'lunaria_keep_newer_client_version'))
          then 'NG' else 'OK' end, '未適用なのに lunaria_ の関数がある場合は NG(別の作業の残り)'
   union all
+  select 7.5, '古い版の 0001 の跡がない(set_updated_at の上書き)',
+         case when o.found then 'NG' else 'OK' end,
+         case when o.found then '0002b_repair_old_0001.sql を実行してください。この関数を使っているテーブル: ' ||
+           coalesce((select string_agg(distinct c.relname, ', ') from pg_trigger tg join pg_class c on c.oid = tg.tgrelid
+                     where tg.tgfoid = to_regprocedure('public.set_updated_at()') and not tg.tgisinternal), '(なし)')
+              else '' end
+  from (select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_updated_at'
+          and btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g')) = 'begin new.updated_at = now(); new.version = old.version + 1; return new; end') as found) o
+  union all
   select 8, 'RLS が有効(作成済みのテーブルすべて)', case when exists (select 1 from present p join pg_tables t on t.schemaname = 'public' and t.tablename = p.name where not t.rowsecurity) then 'NG' else 'OK' end,
          coalesce((select string_agg(p.name, ', ') from present p join pg_tables t on t.schemaname = 'public' and t.tablename = p.name where not t.rowsecurity), '')
   union all

@@ -13,6 +13,7 @@ AI はモック(費用なし)、Supabase は通信を横取りして検証する
     node tests/db/upgrade.test.mjs  # 既存データのある DB に 0001→0002→0003(既存データ・関数が変わらない・再実行/順番違いでも壊れない)
     node tests/db/sync.test.mjs     # 0003: Journal/Reflect/仮説の同期テーブル・RLS・古い版で上書きしない
     node tests/db/metrics.test.mjs  # supabase/queries/mvp_metrics.sql を人工データで検証
+    node tests/db/old0001.test.mjs  # 本番に古い版の 0001 がある場合: 問題の再現 → 0002b で修復 → 0003・0004 が通る
     node tests/db/journey-sync.test.mjs  # 0004: Journey を古い版で上書きしない・重複しない・他人の行に触れない
 
 ## 画面の通しテスト(Playwright for Python。Phase 2〜7)
@@ -30,4 +31,4 @@ AI はモック(費用なし)、Supabase は通信を横取りして検証する
 環境変数: `BASE`(既定 http://localhost:3112)、`PW_CHROME`(Chromium の実行ファイルを指定する場合)。
 Windows では `PYTHONIOENCODING=utf-8` を付けると日本語の出力が化けない。
 
-※ 本番に適用する SQL は supabase/migrations/0001 → 0002 → 0003 → 0004 の順(Claude は適用しない)。
+※ 本番に適用する SQL は supabase/migrations/0001 → 0002 → 0002b → 0003 → 0004 の順(Claude は適用しない)。
