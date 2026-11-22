@@ -13,6 +13,7 @@ AI はモック(費用なし)、Supabase は通信を横取りして検証する
     node tests/db/upgrade.test.mjs  # 既存データのある DB に 0001→0002→0003(既存データ・関数が変わらない・再実行/順番違いでも壊れない)
     node tests/db/sync.test.mjs     # 0003: Journal/Reflect/仮説の同期テーブル・RLS・古い版で上書きしない
     node tests/db/metrics.test.mjs  # supabase/queries/mvp_metrics.sql を人工データで検証
+    node tests/db/preview.test.mjs  # プレビュー専用 Supabase の初期設定(setup_preview.sql)を1回で適用できる
     node tests/db/old0001.test.mjs  # 本番に古い版の 0001 がある場合: 問題の再現 → 0002b で修復 → 0003・0004 が通る
     node tests/db/journey-sync.test.mjs  # 0004: Journey を古い版で上書きしない・重複しない・他人の行に触れない
 
