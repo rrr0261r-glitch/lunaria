@@ -180,9 +180,17 @@ with sync_playwright() as p:
 
     # ── 占星術・Journal の画面が壊れていない(未ログイン) ──
     ctx, pg = device({})
-    for path in ['/', '/calendar', '/fortune', '/chart', '/reflection', '/journey', '/account', '/login']:
+    for path in ['/', '/calendar', '/chart', '/reflection', '/journey', '/account', '/login']:
         pg.goto(BASE + path); pg.wait_for_timeout(500)
         check(f'page renders: {path}', pg.locator('body').inner_text().strip() != '' and not errs, errs[-1:] if errs else '')
+    # 星読み・今日のメッセージは一時的に非表示(lib/features.ts)
+    for path in ['/fortune', '/result/x']:
+        pg.goto(BASE + path); pg.wait_for_timeout(300)
+        check(f'hidden page redirects home: {path}', '/fortune' not in pg.url and '/result' not in pg.url, pg.url)
+    pg.goto(BASE + '/calendar'); pg.wait_for_selector('nav[aria-label="メインナビゲーション"]')
+    check('bottom nav has no 星読み', '星読み' not in pg.inner_text('nav[aria-label="メインナビゲーション"]'))
+    check('/api/reading disabled', pg.request.post(BASE + '/api/reading', data={'star': 'x'}).status == 404)
+    check('/api/daily disabled', pg.request.get(BASE + '/api/daily').status == 404)
     ctx.close()
     br.close()
 

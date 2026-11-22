@@ -2,6 +2,7 @@ import { authorizeAi, safeErrorKind } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { FEATURES } from '@/lib/features';
 import { getMoonInfo, getSunSign, isMercuryRetrograde, findConjunctions } from '@/lib/astro';
 
 const supabase = createClient(
@@ -26,6 +27,8 @@ function todayStr() {
 }
 
 export async function GET(req: NextRequest) {
+  // 今日のメッセージは一時的に止めている(lib/features.ts)。AI も daily_energy への書き込みも行わない
+  if (!FEATURES.dailyMessage) return NextResponse.json({ error: 'disabled' }, { status: 404 });
   try {
     const today = todayStr();
 

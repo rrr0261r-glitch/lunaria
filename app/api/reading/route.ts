@@ -2,6 +2,7 @@ import { authorizeAi, readJsonBody, safeErrorKind } from '@/lib/ai/gate';
 import { generateText, extractJson } from '@/lib/ai/openai';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { FEATURES } from '@/lib/features';
 import { TYPE_PROMPTS } from '@/lib/type-prompts';
 import { MOON_SHADOWS } from '@/lib/moon-shadows';
 import { getShadowComposition, type BirthData } from '@/lib/moon-shadow-engine';
@@ -46,6 +47,8 @@ function getMonthlyAstro() {
 }
 
 export async function POST(req: NextRequest) {
+  // 星読みは一時的に止めている(lib/features.ts)。AI も readings への書き込みも行わない
+  if (!FEATURES.fortune) return NextResponse.json({ error: 'disabled' }, { status: 404 });
   const read = await readJsonBody(req, 20_000);
   if (!read.ok) return read.res;
   try {

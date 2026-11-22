@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { FEATURES } from '@/lib/features';
 
 const LINKS = [
   { href: '/',           label: '今日',   en: 'TODAY', mark: '○' },
@@ -9,7 +10,7 @@ const LINKS = [
   { href: '/reflection', label: '振り返り', en: 'REFLECT', mark: '◇' },
   { href: '/history',    label: '記録',   en: 'HISTORY', mark: '◎' },
   { href: '/journey',    label: '旅路',   en: 'JOURNEY', mark: '☽' },
-];
+].filter(l => l.href !== '/fortune' || FEATURES.fortune); // 星読みは一時的に非表示(lib/features.ts)
 
 export default function BottomNav() {
   const pathname = usePathname();
