@@ -20,6 +20,9 @@ await t('mode', () => {
   assert.deepEqual(resolveAiMode({ OPENAI_API_KEY: 'sk-x' }), { mode: 'openai', reason: 'configured' });
   assert.deepEqual(resolveAiMode({ OPENAI_API_KEY: 'sk-x', LUNARIA_AI_MODE: 'openai' }), { mode: 'openai', reason: 'configured' });
   assert.deepEqual(resolveAiMode({ LUNARIA_AI_MODE: 'openai' }), { mode: 'mock', reason: 'no_key' });
+  // Vercel のプレビューは、キーがあっても・openai 指定でも常にモック(本番だけ実AI)
+  assert.deepEqual(resolveAiMode({ OPENAI_API_KEY: 'sk-x', LUNARIA_AI_MODE: 'openai', VERCEL_ENV: 'preview' }), { mode: 'mock', reason: 'forced_mock' });
+  assert.deepEqual(resolveAiMode({ OPENAI_API_KEY: 'sk-x', VERCEL_ENV: 'production' }), { mode: 'openai', reason: 'configured' });
 });
 
 // ── Journal: 今日と暦が互いの内容を消さない / 変更前の版を追記型で残す ──

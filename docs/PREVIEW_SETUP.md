@@ -32,27 +32,18 @@
    - **Project URL**(`https://xxxx.supabase.co`)
    - **anon / public** キー(または **publishable** キー)。**service_role / secret は使わない**
 
-## B. Vercel: プレビューだけ、新しい Supabase を使うようにする
+## B. Vercel: 操作は不要(プログラム側で切り替える)
 
-プロジェクト → **Settings** → **Environment Variables**
+Vercel の環境変数は**触らなくてよい**(本番の値が Preview に入ったままで大丈夫)。
+- `next.config.ts`: Vercel のプレビュー(`VERCEL_ENV=preview`)のビルドでは、`lib/preview-env.ts` のプレビュー用 Supabase に差し替える。
+  万一、プレビューが本番の Supabase を向いていたら、ビルドを止める(安全装置)
+- `lib/ai/mode.ts`: プレビューでは、API キーがあっても AI は常にモック(費用が出ない)
+- どの名前のブランチのプレビューでも同じ(本番の Supabase にはつながらない)
+- 確認(ローカル): プレビューとしてビルドすると、埋め込まれる Supabase はプレビュー用だけ(本番の ID は0件)。本番のビルドはその逆
 
-**今ある変数は編集・削除しない**(Secret の変数は種類を変えられず、編集画面で Save できないことがある)。
-代わりに「ブランチ `preview/my-journey` のプレビューだけ」に使う値を足す。ブランチを指定した値は、同じ名前の Preview の値より優先される(Vercel の仕様)。
+確認だけ: プロジェクト → **Settings** → **Deployment Protection** で **Vercel Authentication** が **ON**(Standard Protection)であること → プレビューの URL はあなたしか開けない
 
-1. **Add New**(新しく追加)を3つ。どれも次のとおりに設定する
-   - Environments: **Preview だけ**にチェック(Production・Development は外す)
-   - Git Branch: `preview/my-journey`
-   - 種類(Type)が選べるなら **Config**(`NEXT_PUBLIC_` の値はブラウザに公開される値なので Secret にしなくてよい)
-
-   | Key | Value |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | A-6 の Project URL |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | A-6 の anon / publishable キー |
-   | `LUNARIA_AI_MODE` | `mock`(これがあれば API キーが残っていても AI はモック。`OPENAI_API_KEY` は触らなくてよい) |
-2. 一覧で、同じ名前が2行ずつ並んでいることを確認(既存: Production と Preview / 新しい: Preview(`preview/my-journey`))
-3. 注意: 別の Supabase を使うのは **ブランチ `preview/my-journey` のプレビューだけ**。ほかの名前のブランチを push すると、そのプレビューは本番の Supabase につながる。お試しはいつもこのブランチで行う
-4. プロジェクト → **Settings** → **Deployment Protection**
-   - **Vercel Authentication** が **ON**(Standard Protection)であること → プレビューの URL はあなたしか開けない
+プレビュー用 Supabase を作り直したときは、`lib/preview-env.ts` の URL と anon キーを新しいものに書き換える。
 
 ここまで終わったら「できた」と伝えてください。Claude がプレビュー用のブランチを GitHub に push し、Vercel がプレビューを作ります(`main` と本番の画面は変わりません)。
 
