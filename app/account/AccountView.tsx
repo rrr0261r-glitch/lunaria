@@ -83,6 +83,7 @@ export default function AccountView() {
         )}
         {msg && <div className={s.card} role="status" data-testid="account-msg"><span className={s.small}>{msg}</span></div>}
         <Link className={s.small} href="/history">記録を見る</Link>
+        <Link className={s.small} href="/">本に戻る</Link>
       </div>
     </div>
   );

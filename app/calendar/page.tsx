@@ -1,6 +1,7 @@
 'use client'
 
 import { scopedStorage } from '@/lib/account/scope'
+import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import { writeNote } from '@/lib/journal/store'
 import { getMonthEvents, isFullMoonDay, isNewMoonDay, findPrecedingNewMoon, type MonthEvent } from '@/lib/astro'
@@ -134,6 +135,8 @@ export default function CalendarPage() {
       }} />
 
       <div style={{ position: 'relative', zIndex: 1 }}>
+
+      <p className="cal-story-note">風の温度が変わり、葉の色が変わるように、あなたも少しずつ変わっている。</p>
 
       {/* ナビ */}
       <div className="cal-nav">
@@ -382,6 +385,7 @@ export default function CalendarPage() {
   今日置いた小さな点は、<br/>
   いつか、あなただけの星座になります。
 </p>
+      <p className="cal-story-note"><Link href="/reflection">月の振り返り</Link></p>
       </div>
     </main>
   )

@@ -3,7 +3,6 @@
 import { authHeader } from '@/lib/mvp/client'
 import { scopedStorage } from '@/lib/account/scope'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
 import { EmotionCircle2, type EmotionPoint } from "./EmotionCircle2"
 import { SceneSelect, type Scene, getTimeOfDay } from "./SceneSelect"
 import { writeNote } from "@/lib/journal/store"
@@ -35,7 +34,6 @@ function readEmotion(text: string, index: number): EmotionPoint {
 type Phase = "scene" | "writing" | "placed"
 
 export function LunariaToday() {
-  const router = useRouter()
   const [phase, setPhase] = useState<Phase>("scene")
   const [scene, setScene] = useState<Scene | null>(null)
   const [text, setText] = useState("")
@@ -51,11 +49,6 @@ export function LunariaToday() {
 
   useEffect(() => {
   try {
-    if (!localStorage.getItem('lunaria_intro_seen')) {
-      router.push('/intro')
-      return
-    }
-
     // 今月の過去の点を読み込む
     const now = new Date()
     const prefix = `lunaria_note_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`
@@ -91,7 +84,7 @@ export function LunariaToday() {
     }
     setPast(stars)
   } catch {}
-}, [router])
+}, [])
   
 
   const hasText = text.trim().length > 0

@@ -139,7 +139,10 @@ with sync_playwright() as p:
 
     # ── Journal 回帰: 今日 → 暦 → 今日 で互いの内容を消さない ──
     today=datetime.date.today().isoformat()
-    pg.goto(BASE+'/'); pg.wait_for_selector('button')
+    pg.goto(BASE+'/')
+    pg.get_by_role('navigation', name='本の章').get_by_role('link', name='Journal', exact=False).click()
+    pg.wait_for_url(BASE+'/journal')
+    pg.wait_for_selector('button')
     if pg.locator('textarea[placeholder="今日のことを、そのまま。"]').count()==0:
         pg.locator('button').first.click()  # 最初に景色(シーン)を選ぶ
     pg.wait_for_selector('textarea[placeholder="今日のことを、そのまま。"]')

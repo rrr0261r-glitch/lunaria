@@ -14,7 +14,7 @@ export default function Header() {
         LUNARIA
       </a>
       <nav className="header-nav">
-        <a href="/">今日</a>
+        <a href="/journal">今日</a>
         <a href="/calendar">暦</a>
         <a href="/chart">出生図</a>
       </nav>

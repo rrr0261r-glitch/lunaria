@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import './globals.css'
 import BottomNav from './components/BottomNav'
 import AccountSync from './components/AccountSync'
+import { fontVariables } from './fonts'
 
 export const metadata: Metadata = {
   title: 'Lunaria',
-  description: '星と自分を整えるライフログ',
+  description: 'これまでの記憶を振り返り、これからの物語を自分の言葉で描く。',
 }
 
 export default function RootLayout({
@@ -14,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ja">
+    <html lang="ja" className={fontVariables}>
       <body>
         {children}
         <BottomNav />

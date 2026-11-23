@@ -26,7 +26,7 @@ export default function HistoryView() {
       <div className={s.inner}>
         <HistoryNav />
         <h1>記録</h1>
-        <p className={s.lead}>Journal と Journey、Reflect で書いたあなたの言葉を、ひとつの流れとして並べています。AIの解釈は、ここには混ぜていません。</p>
+        <p className={s.lead}>これまでの日々の記録を見返せます。Journal と Journey、Reflect で書いたあなたの言葉を、ひとつの流れとして並べています。AIの解釈は、ここには混ぜていません。</p>
         <span className={s.note}>{CLOUD_NOTE[cloud.state]}</span>
 
         {recId && ready && (
@@ -56,6 +56,7 @@ export default function HistoryView() {
         <div className={s.row}>
           <Link className={h.link} href="/history/reflect">いまの気持ちから振り返る</Link>
           <Link className={h.link} href="/history/evolution">時間の流れを見る</Link>
+          <Link className={h.link} href="/reflection">月の振り返り</Link>
         </div>
       </div>
     </div>

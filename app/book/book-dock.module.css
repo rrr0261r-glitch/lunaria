@@ -1,0 +1,163 @@
+.dock {
+  color: #f6e6cc;
+  font-family: var(--font-serif-jp, "Yu Mincho"), "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  line-height: 1.25;
+}
+
+.fixed {
+  position: fixed;
+  z-index: 100;
+  right: 8px;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: 8px;
+  max-width: 540px;
+  margin-inline: auto;
+  padding: 3px 7px 2px;
+  border: 1px solid #a58965a8;
+  border-radius: 15px;
+  background: #38251bf5;
+  box-shadow: 0 4px 22px #29180f5c;
+}
+
+/* On the home scene the dock is a dark band across the bottom of the artwork. */
+.embedded {
+  position: relative;
+  padding: 10px 3% max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e3c49330;
+  background: linear-gradient(to bottom, #3a281ce8, #23160ef7 70%);
+  box-shadow: 0 -10px 30px #1a0f0855;
+}
+
+.primary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+}
+
+.link {
+  display: flex;
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 0 3px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 3px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: .6875rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color .16s ease, color .16s ease;
+}
+
+.embedded .link {
+  min-height: 58px;
+  font-size: clamp(.7rem, 2.5vw, .86rem);
+}
+
+.link:hover,
+.link[aria-current] {
+  background: #fff1d814;
+}
+
+.link[aria-current] {
+  color: #fff7e8;
+  font-weight: 600;
+}
+
+.link[aria-current] .icon {
+  color: #f3b866;
+  filter: drop-shadow(0 0 6px #f0a64a99);
+}
+
+.link[aria-current] .fill {
+  fill: currentColor;
+}
+
+.dock a:focus-visible {
+  outline: 2px solid #ffdfab;
+  outline-offset: -2px;
+}
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.embedded .icon {
+  width: clamp(24px, 7vw, 30px);
+  height: clamp(24px, 7vw, 30px);
+}
+
+/* The centre compass sits a little above the band and glows. */
+.center {
+  justify-content: center;
+}
+
+.center .icon,
+.embedded .center .icon {
+  width: 40px;
+  height: 40px;
+  margin-top: -14px;
+  color: #f6dcaf;
+  filter: drop-shadow(0 0 8px #f0a64aa6);
+}
+
+.embedded .center .icon {
+  width: clamp(52px, 15vw, 66px);
+  height: clamp(52px, 15vw, 66px);
+  margin-top: clamp(-30px, -6vw, -20px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f3b8662e 0 38%, #3b291ce6 60%, transparent 71%);
+}
+
+.center:hover,
+.center[aria-current] {
+  background: none;
+}
+
+.hiddenLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.secondary {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid #d9bb9038;
+}
+
+.secondary a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 1px 14px;
+  color: inherit;
+  font-size: .75rem;
+  letter-spacing: .07em;
+  text-decoration: none;
+}
+
+.secondary a:hover,
+.secondary a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .icon, .link[aria-current] .icon { filter: none; }
+  .embedded .center .icon { background: none; }
+}

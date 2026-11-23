@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 type Mode = 'register' | 'login';
@@ -14,6 +15,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session && !session.user.is_anonymous));
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   const submit = async () => {
     setBusy(true);
@@ -48,6 +57,7 @@ export default function LoginPage() {
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: '40px 20px 120px', fontFamily: 'var(--fm, serif)' }}>
       <h1 style={{ fontSize: 20, fontWeight: 500 }}>メールで登録・ログイン</h1>
+      {signedIn && <p role="status">ログイン済みです。</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
         {tab('login', '登録済みのメールでログイン')}
         {tab('register', 'はじめて登録する')}
@@ -65,6 +75,7 @@ export default function LoginPage() {
       </button>
       {msg && <p style={{ fontSize: 13, marginTop: 16 }} role="status">{msg}</p>}
       <p style={{ fontSize: 13, marginTop: 24 }}><a href="/account" style={{ color: '#4a5a4c' }}>アカウントと同期の状態を見る</a></p>
+      <p style={{ fontSize: 14, marginTop: 12 }}><Link href="/" style={{ color: '#4a5a4c' }}>本に戻る</Link></p>
     </main>
   );
 }

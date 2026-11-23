@@ -313,6 +313,23 @@ body {
 
 /* ═══ Calendar — 星図 ═══ */
 
+.cal-story-note {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 16px 20px 0;
+  color: #5a5142;
+  font-size: .875rem;
+  text-align: center;
+}
+
+.cal-story-note a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: inherit;
+  text-underline-offset: .3em;
+}
+
 .cal-nav {
   display: flex;
   align-items: center;
@@ -1009,84 +1026,6 @@ body {
   transform: none;
 }
 
-.app-bottom-nav {
-  position: fixed;
-  right: 14px;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  left: 14px;
-  z-index: 100;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 7px;
-  border-radius: 8px;
-  background: rgba(180, 180, 180, 0.15);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-.app-bottom-link {
-  position: relative;
-  min-width: 0;
-  min-height: 58px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  border-radius: 6px;
-  color: #8A7358;
-  text-decoration: none;
-  transition: background .25s ease, color .25s ease, transform .25s ease;
-}
-
-.app-bottom-link:hover {
-  background: rgba(255,255,255,0.32);
-  color: #5A5142;
-}
-
-.app-bottom-link.active {
-  background: rgba(45, 74, 62, 0.09);
-  color: #2D4A3E;
-}
-
-.app-bottom-link.active::before {
-  content: '';
-  position: absolute;
-  top: 7px;
-  width: 18px;
-  height: 2px;
-  border-radius: 999px;
-  background: #B87980;
-}
-
-.app-bottom-mark {
-  height: 18px;
-  font-family: 'Cinzel', serif;
-  font-size: 14px;
-  line-height: 1;
-  color: currentColor;
-}
-
-.app-bottom-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
-}
-
-.app-bottom-en {
-  padding-left: 0.18em;
-  font-family: 'Cinzel', serif;
-  font-size: 6.5px;
-  letter-spacing: 0.18em;
-  line-height: 1.2;
-  color: rgba(117, 98, 71, 0.7);
-}
-
-
 /* ── モバイル:縦書きは横に戻し、羅針盤を中央へ ── */
 @media (max-width: 720px) {
   .today-page .today-layout { display: block; }
@@ -1134,20 +1073,6 @@ body {
   .compass-wrap .axis-label {
     font-size: 10px;
     letter-spacing: 0.18em;
-  }
-  .app-bottom-nav {
-    right: 10px;
-    left: 10px;
-    padding: 6px;
-  }
-  .app-bottom-link {
-    min-height: 54px;
-  }
-  .app-bottom-label {
-    font-size: 11.5px;
-  }
-  .app-bottom-en {
-    font-size: 5.8px;
   }
 }
 

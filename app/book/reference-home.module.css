@@ -1,0 +1,433 @@
+.home {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 16%, #745537, #4a3422 48%, #2a1c13);
+  color: #fff2dc;
+  font-family: "Noto Sans JP", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif;
+}
+
+.scene,
+.textView {
+  width: min(100%, clamp(500px, 64svh, 610px));
+  margin-inline: auto;
+}
+
+/* Every size inside the scene is in cqw so text and ornaments stay pinned to the artwork. */
+.scene {
+  --ink: #3d2b1b;
+  --muted-ink: #5a4330;
+  --mincho: var(--font-serif-jp, "Noto Serif JP"), "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --latin: var(--font-garamond, "Cormorant Garamond"), Garamond, "Palatino Linotype", Georgia, serif;
+  --script: var(--font-script, "Great Vibes"), "Snell Roundhand", "Apple Chancery", cursive;
+  /* Three tracking steps: display copy, body text, titles. */
+  --track-wide: .2em;
+  --track-body: .08em;
+  --track-tight: .03em;
+  /* Lay the right-hand page text onto the paper: far edge recedes, lines rise to the right,
+     verticals lean with the page's left edge. */
+  --page-plane: perspective(1200px) rotateX(11deg) rotate(-3.6deg) skewX(5deg);
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: 37fr 8fr 23fr 12fr 9fr 11fr;
+  aspect-ratio: 941 / 1672;
+  min-height: 740px;
+  isolation: isolate;
+  box-shadow: 0 0 80px #21150c65;
+  font-family: var(--mincho);
+  font-weight: 500;
+}
+
+.artwork {
+  z-index: -2;
+  object-fit: fill;
+}
+
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #24180d40, #24180d18 30%, transparent 40% 83%, #27170b35 90%, #291b13eb);
+}
+
+.introduction {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: max(10px, 3cqw);
+  padding-top: 5%;
+}
+
+.brand {
+  width: 60%;
+  margin-left: 5%;
+  text-align: center;
+}
+
+.brand h1 img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.brand p {
+  margin-top: -.5em;
+  margin-inline: -12%;
+  font-size: max(10.5px, 2.6cqw);
+  letter-spacing: var(--track-wide);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #2d1b0c;
+}
+
+.divider {
+  position: relative;
+  display: block;
+  width: 26%;
+  height: 1px;
+  margin: max(10px, 3.4cqw) auto 0;
+  background: linear-gradient(90deg, transparent, #f6e3c2c0 30% 70%, transparent);
+}
+
+.divider::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fbebcf;
+  transform: translate(-50%, -50%);
+}
+
+.prologue {
+  margin-inline: 12.5% 10%;
+  margin-top: max(4px, 1.6cqw);
+  color: #f4e6cfe0;
+  font-size: max(11.5px, 2.75cqw);
+  font-weight: 400;
+  line-height: 2.1;
+  letter-spacing: var(--track-wide);
+  text-shadow: 0 1px 2px #25180d99;
+}
+
+/* The right-hand page: tilted to follow the paper's perspective. */
+.bookHeading {
+  position: relative;
+  grid-row: 2;
+  align-self: end;
+  margin: 0 23.5% 2px 32.5%;
+  text-align: center;
+  color: var(--ink);
+  transform: var(--page-plane);
+  transform-origin: 50% 100%;
+  mix-blend-mode: multiply;
+}
+
+.bookHeading h2 {
+  color: #2a1b0f;
+  font-size: max(9.5px, 2.5cqw);
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+  text-wrap: balance;
+}
+
+.bookHeading p {
+  margin-top: max(2px, .8cqw);
+  font-size: max(9px, 1.9cqw);
+  letter-spacing: var(--track-body);
+  color: var(--muted-ink);
+}
+
+.quill {
+  position: absolute;
+  right: -9%;
+  top: -26%;
+  width: 7cqw;
+  color: #6f5236;
+  rotate: 6deg;
+  pointer-events: none;
+}
+
+.leftPage {
+  position: absolute;
+  left: 8.5%;
+  top: 65.4%;
+  width: 26%;
+  color: #7d6650;
+  rotate: -14deg;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.signature {
+  display: block;
+  font: 400 max(13px, 4.4cqw)/1.05 var(--script);
+  opacity: .72;
+}
+
+.film {
+  display: block;
+  width: 38%;
+  margin: -2% 0 0 70%;
+  opacity: .55;
+  rotate: -6deg;
+}
+
+.blossoms {
+  position: absolute;
+  left: 76%;
+  top: 67.4%;
+  width: 13cqw;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #8a6a4840);
+}
+
+.chapters {
+  grid-row: 3;
+  display: grid;
+  align-self: stretch;
+  margin-inline: 33% 17%;
+  transform: var(--page-plane);
+  transform-origin: 50% 0;
+  mix-blend-mode: multiply;
+}
+
+.chapterLink {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: max(6px, 2.2cqw);
+  align-items: center;
+  min-height: 46px;
+  padding: 4px 2px 4px 0;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color .16s ease;
+}
+
+.chapterLink::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0 4px;
+  bottom: -2px;
+  height: 1px;
+  background: linear-gradient(90deg, #8765437a, #87654355 85%, transparent);
+  transform: skewY(-.6deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.chapterLink:nth-child(1) { margin-inline: 0 5%; }
+.chapterLink:nth-child(2) { margin-inline: 0 3%; }
+.chapterLink:nth-child(3) { margin-inline: 0 1%; }
+.chapterLink:nth-child(4) { margin-inline: 0; }
+
+.chapterTitle,
+.chapterDescription,
+.themeLabel,
+.themeTitle {
+  display: block;
+}
+
+.chapterTitle {
+  font: 600 max(15px, 4.1cqw)/1.15 var(--latin);
+  letter-spacing: var(--track-tight);
+}
+
+.chapterDescription {
+  margin-top: 1px;
+  color: var(--muted-ink);
+  font-size: max(9px, 2cqw);
+  line-height: 1.45;
+  letter-spacing: var(--track-body);
+  white-space: nowrap;
+}
+
+.chapterIcon {
+  width: max(19px, 5.2cqw);
+  height: auto;
+  color: #7a5532;
+}
+
+.arrow {
+  width: max(16px, 4.2cqw);
+  align-self: start;
+  margin-top: max(13px, 3.4cqw);
+  color: #5b4029;
+}
+
+.theme {
+  grid-row: 5;
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: max(10px, 3.4cqw);
+  min-height: 54px;
+  padding: max(6px, 1.4cqw) max(12px, 3cqw) max(6px, 1.4cqw) max(8px, 4.4cqw);
+  margin-inline: 8%;
+  border: 1px solid #fff6e8b0;
+  border-radius: max(16px, 5cqw);
+  background: linear-gradient(100deg, #f7ead8e6, #efdcc4d6);
+  box-shadow: 0 6px 24px #2a190c40, inset 0 1px 0 #fffaf0a0;
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color .16s ease;
+}
+
+.themeImage {
+  position: relative;
+  display: block;
+  width: max(36px, 9.6cqw);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #fff8e9;
+  border-radius: max(6px, 1.6cqw);
+}
+
+.themeImage img {
+  object-fit: cover;
+  object-position: center 62%;
+  transform: scale(3.4);
+  transform-origin: 15% 57%;
+}
+
+.themeLabel {
+  color: var(--muted-ink);
+  font-size: max(9.5px, 2.15cqw);
+  letter-spacing: var(--track-body);
+}
+
+.themeTitle {
+  margin-top: 2px;
+  font-size: max(13px, 3.5cqw);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: var(--track-wide);
+}
+
+.sprig {
+  width: max(26px, 6.6cqw);
+  color: #8c6d4d;
+  opacity: .9;
+}
+
+.themeChevron {
+  position: relative;
+  width: max(20px, 4.4cqw);
+  aspect-ratio: 1;
+  border: 1px solid #6b5038a0;
+  border-radius: 50%;
+}
+
+.themeChevron::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 22%;
+  height: 22%;
+  margin: auto;
+  translate: -15% 0;
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.dock {
+  grid-row: 6;
+  align-self: end;
+}
+
+.chapterLink:hover {
+  background-color: #c79a6824;
+}
+
+.theme:hover {
+  background-color: #fff4dfc9;
+}
+
+.chapterLink:focus-visible,
+.theme:focus-visible {
+  outline: 2px solid #4b3525;
+  outline-offset: 2px;
+}
+
+.home:has(.textView input:checked) :is(.chapterLink, .theme) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapterLink,
+  .theme {
+    transition: none;
+  }
+}
+
+.textView {
+  padding: 0 20px 12px;
+  background: #312217;
+  color: #f9ead0;
+  font-family: Georgia, "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-size: .875rem;
+  font-weight: 400;
+  letter-spacing: .07em;
+}
+
+.textView summary,
+.textView a {
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+.textView summary { cursor: pointer; }
+.textView ul { padding-inline-start: 18px; }
+
+.textView a {
+  display: inline-block;
+  color: inherit;
+  font-size: 1rem;
+  text-underline-offset: .24em;
+}
+
+.textView label { color: inherit; }
+
+@media (max-width: 360px) {
+  .chapters { margin-inline: 31% 15%; }
+  .bookHeading { margin-inline: 32.5% 23%; }
+  .bookHeading h2 { letter-spacing: 0; }
+}
+
+@media (max-width: 300px), (forced-colors: active) {
+  .scene {
+    aspect-ratio: auto;
+    min-height: 100svh;
+    grid-template-rows: auto;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .artwork { object-fit: cover; }
+  .scene::before { background: #2c1c13c9; }
+  .introduction, .bookHeading, .chapters, .theme, .dock { grid-row: auto; }
+  .introduction { padding: 0; }
+  .brand { width: 100%; margin: 0; }
+  .brand p { margin-inline: 0; white-space: normal; }
+  .prologue, .bookHeading, .chapters, .theme { margin: 0; }
+  .bookHeading, .chapters { transform: none; mix-blend-mode: normal; }
+  .bookHeading h2, .chapterDescription { white-space: normal; }
+  .bookHeading, .bookHeading p, .chapterLink, .chapterDescription, .chapterIcon { color: inherit; }
+  .chapterLink:nth-child(n) { margin-inline: 0; }
+  .chapterLink::after { transform: none; }
+  .quill, .leftPage, .blossoms, .sprig { display: none; }
+}
+
+@media (forced-colors: active) {
+  .brand h1 img { forced-color-adjust: none; background: #33241a; }
+  .chapterLink::after { background: currentColor; }
+}
