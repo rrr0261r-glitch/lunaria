@@ -36,16 +36,22 @@
 
 プロジェクト → **Settings** → **Environment Variables**
 
-1. 今ある `NEXT_PUBLIC_SUPABASE_URL` の右の **⋯** → **Edit**
-   - 環境のチェックを **Production だけ**にする(**Preview** のチェックを外す)→ Save
-2. 今ある `NEXT_PUBLIC_SUPABASE_ANON_KEY` も同じく **Production だけ**にする
-3. **Add New**(新しく追加)を2つ。どちらも環境は **Preview だけ**にチェック
-   - `NEXT_PUBLIC_SUPABASE_URL` = A-6 の Project URL
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = A-6 の anon / publishable キー
-4. AI の費用が出ないように
-   - `LUNARIA_AI_MODE` = `mock` を **Preview** に追加(すでにあれば Preview にもチェック)
-   - `OPENAI_API_KEY` に Preview のチェックが入っていたら外す(実AIをプレビューで試すときだけ戻す)
-5. プロジェクト → **Settings** → **Deployment Protection**
+**今ある変数は編集・削除しない**(Secret の変数は種類を変えられず、編集画面で Save できないことがある)。
+代わりに「ブランチ `preview/my-journey` のプレビューだけ」に使う値を足す。ブランチを指定した値は、同じ名前の Preview の値より優先される(Vercel の仕様)。
+
+1. **Add New**(新しく追加)を3つ。どれも次のとおりに設定する
+   - Environments: **Preview だけ**にチェック(Production・Development は外す)
+   - Git Branch: `preview/my-journey`
+   - 種類(Type)が選べるなら **Config**(`NEXT_PUBLIC_` の値はブラウザに公開される値なので Secret にしなくてよい)
+
+   | Key | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | A-6 の Project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | A-6 の anon / publishable キー |
+   | `LUNARIA_AI_MODE` | `mock`(これがあれば API キーが残っていても AI はモック。`OPENAI_API_KEY` は触らなくてよい) |
+2. 一覧で、同じ名前が2行ずつ並んでいることを確認(既存: Production と Preview / 新しい: Preview(`preview/my-journey`))
+3. 注意: 別の Supabase を使うのは **ブランチ `preview/my-journey` のプレビューだけ**。ほかの名前のブランチを push すると、そのプレビューは本番の Supabase につながる。お試しはいつもこのブランチで行う
+4. プロジェクト → **Settings** → **Deployment Protection**
    - **Vercel Authentication** が **ON**(Standard Protection)であること → プレビューの URL はあなたしか開けない
 
 ここまで終わったら「できた」と伝えてください。Claude がプレビュー用のブランチを GitHub に push し、Vercel がプレビューを作ります(`main` と本番の画面は変わりません)。
