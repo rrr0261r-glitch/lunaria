@@ -1,0 +1,24 @@
+{
+  "source": "守護フクロウ.glb",
+  "output": "guardian-owl-processed.glb",
+  "blender_version": "5.2.5 LTS",
+  "mesh_objects": 1,
+  "triangles_before": 5149844,
+  "triangles_after": 5149844,
+  "target_triangles": 100000000,
+  "world_dimensions": [
+    0.769041,
+    0.527887,
+    1.0
+  ],
+  "world_dimensions_before_normalization": [
+    1.463982,
+    1.004911,
+    1.903647
+  ],
+  "normalization_scale": 0.52530747,
+  "materials": 1,
+  "textures": 3,
+  "method": "Blender GLB import, mesh/material/texture inspection, packed textures, GLB export (geometry preserved)",
+  "caveat": "Static model only; Meshy did not generate a rig or animation. UV/material appearance requires Unity visual review."
+}
