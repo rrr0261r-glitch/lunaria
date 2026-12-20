@@ -1,0 +1,266 @@
+[
+  {
+    "species": "tiger",
+    "category": "cloak",
+    "tier": "beginner",
+    "tier_ja": "初級",
+    "output": "guardian-tiger-cloak-beginner.glb",
+    "mesh_vertices": 1448,
+    "mesh_triangles": 1458,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Short species-colored shoulder mantle with a simple woven hem and a small central clasp.",
+    "colors": {
+      "cloth": [
+        0.67,
+        0.46,
+        0.38,
+        1
+      ],
+      "trim": [
+        0.91,
+        0.8,
+        0.61,
+        1
+      ],
+      "accent": [
+        0.61,
+        0.43,
+        0.22,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "cloak",
+    "tier": "intermediate",
+    "tier_ja": "中級",
+    "output": "guardian-tiger-cloak-intermediate.glb",
+    "mesh_vertices": 1888,
+    "mesh_triangles": 1900,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Double-layer mantle with the first restrained leaf embroidery.",
+    "colors": {
+      "cloth": [
+        0.5452,
+        0.2832,
+        0.26039999999999996,
+        1
+      ],
+      "trim": [
+        0.6825000000000001,
+        0.46849999999999997,
+        0.26875,
+        1
+      ],
+      "accent": [
+        0.56,
+        0.29,
+        0.085,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "cloak",
+    "tier": "advanced",
+    "tier_ja": "上級",
+    "output": "guardian-tiger-cloak-advanced.glb",
+    "mesh_vertices": 1912,
+    "mesh_triangles": 1928,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Species-colored formal mantle with repeated gold botanical stitching and piping.",
+    "colors": {
+      "cloth": [
+        0.43,
+        0.12,
+        0.15,
+        1
+      ],
+      "trim": [
+        0.56,
+        0.29,
+        0.085,
+        1
+      ],
+      "accent": [
+        0.56,
+        0.29,
+        0.085,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "cloak",
+    "tier": "master",
+    "tier_ja": "師範",
+    "output": "guardian-tiger-cloak-master.glb",
+    "mesh_vertices": 1936,
+    "mesh_triangles": 1956,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Richly tailored double mantle with a fuller botanical border and artisan finish.",
+    "colors": {
+      "cloth": [
+        0.3756,
+        0.11359999999999999,
+        0.1452,
+        1
+      ],
+      "trim": [
+        0.6125,
+        0.36649999999999994,
+        0.16375,
+        1
+      ],
+      "accent": [
+        0.91,
+        0.8,
+        0.61,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "backpack",
+    "tier": "beginner",
+    "tier_ja": "初級",
+    "output": "guardian-tiger-backpack-beginner.glb",
+    "mesh_vertices": 346,
+    "mesh_triangles": 294,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Compact brown travel pack with a small rolled blanket and plain straps.",
+    "colors": {
+      "cloth": [
+        0.57,
+        0.4,
+        0.25,
+        1
+      ],
+      "trim": [
+        0.7,
+        0.55,
+        0.36,
+        1
+      ],
+      "accent": [
+        0.32,
+        0.2,
+        0.13,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "backpack",
+    "tier": "intermediate",
+    "tier_ja": "中級",
+    "output": "guardian-tiger-backpack-intermediate.glb",
+    "mesh_vertices": 562,
+    "mesh_triangles": 486,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Rounded canvas pack with paired side pockets and leather straps.",
+    "colors": {
+      "cloth": [
+        0.39,
+        0.32,
+        0.22,
+        1
+      ],
+      "trim": [
+        0.62,
+        0.49,
+        0.31,
+        1
+      ],
+      "accent": [
+        0.5,
+        0.34,
+        0.2,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "backpack",
+    "tier": "advanced",
+    "tier_ja": "上級",
+    "output": "guardian-tiger-backpack-advanced.glb",
+    "mesh_vertices": 717,
+    "mesh_triangles": 624,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Structured expedition pack with a flap, brass buckles, and leaf badge.",
+    "colors": {
+      "cloth": [
+        0.31,
+        0.2,
+        0.13,
+        1
+      ],
+      "trim": [
+        0.56,
+        0.29,
+        0.085,
+        1
+      ],
+      "accent": [
+        0.69,
+        0.48,
+        0.28,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  },
+  {
+    "species": "tiger",
+    "category": "backpack",
+    "tier": "master",
+    "tier_ja": "師範",
+    "output": "guardian-tiger-backpack-master.glb",
+    "mesh_vertices": 728,
+    "mesh_triangles": 634,
+    "height_normalized_to_m": 1.0,
+    "shared_armature_bones": 22,
+    "description": "Refined guardian pack with layered pockets, a bedroll, and a subtle celestial badge.",
+    "colors": {
+      "cloth": [
+        0.21,
+        0.16,
+        0.12,
+        1
+      ],
+      "trim": [
+        0.56,
+        0.29,
+        0.085,
+        1
+      ],
+      "accent": [
+        0.86,
+        0.75,
+        0.55,
+        1
+      ]
+    },
+    "garment_fit": "procedural species-scaled fit; requires visual and pose correction before production"
+  }
+]
