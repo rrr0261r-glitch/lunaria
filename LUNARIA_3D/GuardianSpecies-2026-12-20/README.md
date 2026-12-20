@@ -1,12 +1,13 @@
 # LUNARIA guardian species — Meshy / Blender round-trip
 
-Three species were generated as separate Meshy assets and processed one at a time in Blender 5.2.5 LTS. Each output is normalized to 1 Blender unit (1 m) tall, with its lowest point on the ground plane. Mesh geometry was kept intact; the GLBs are not mobile-optimized LODs and contain no rig or animation.
+Four species were generated as separate Meshy assets and processed one at a time in Blender 5.2.5 LTS. Each output is normalized to 1 Blender unit (1 m) tall, with its lowest point on the ground plane. Mesh geometry was kept intact; the GLBs are not mobile-optimized LODs and contain no rig or animation.
 
 | Species | Processed model | Triangles | Textures | Height |
 | --- | --- | ---: | ---: | ---: |
 | Penguin | `guardian-penguin-processed.glb` | 26,958 | 3 | 1 m |
 | Owl | `guardian-owl-processed.glb` | 5,149,844 | 3 | 1 m |
 | Tiger | `guardian-tiger-processed.glb` | 2,967,828 | 3 | 1 m |
+| Rabbit | `guardian-rabbit-processed.glb` | 2,539,130 | 3 | 1 m |
 
 ## Processing
 
@@ -20,6 +21,6 @@ These are user-account Meshy-generated models based on the supplied LUNARIA char
 
 ## Files
 
-- `guardian-penguin-processed.glb`, `guardian-owl-processed.glb`, `guardian-tiger-processed.glb`: Blender-exported models.
+- `guardian-penguin-processed.glb`, `guardian-owl-processed.glb`, `guardian-tiger-processed.glb`, `guardian-rabbit-processed.glb`: Blender-exported models.
 - `guardian-*-report.json`: per-model Blender measurements.
 - `process_guardian_glb.py`: repeatable Blender processing script.

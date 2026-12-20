@@ -1,0 +1,24 @@
+{
+  "source": "守護うさぎ.glb",
+  "output": "guardian-rabbit-processed.glb",
+  "blender_version": "5.2.5 LTS",
+  "mesh_objects": 1,
+  "triangles_before": 2539130,
+  "triangles_after": 2539130,
+  "target_triangles": 100000000,
+  "world_dimensions": [
+    0.62225,
+    0.385794,
+    1.0
+  ],
+  "world_dimensions_before_normalization": [
+    1.183567,
+    0.733809,
+    1.902077
+  ],
+  "normalization_scale": 0.52574108,
+  "materials": 1,
+  "textures": 3,
+  "method": "Blender GLB import, mesh/material/texture inspection, packed textures, GLB export (geometry preserved)",
+  "caveat": "Static model only; Meshy did not generate a rig or animation. UV/material appearance requires Unity visual review."
+}
