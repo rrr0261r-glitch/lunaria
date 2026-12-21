@@ -1,0 +1,73 @@
+{
+  "source": "Meshy guardian-deer-adopted-rigged.glb (kept in Meshy project; not overwritten)",
+  "output": "guardian-deer-rigged-v2.glb",
+  "status": "shared-rig structural candidate; Unity import and gait validation pending",
+  "created_local": "2026-12-21",
+  "glb_version": 2,
+  "file_bytes": 86726824,
+  "mesh_count": 1,
+  "triangle_count": 1325776,
+  "vertex_count": 693454,
+  "bounds_m": {
+    "min": [
+      -0.6189720034599304,
+      0.0,
+      -0.35214999318122864
+    ],
+    "max": [
+      0.6188679933547974,
+      1.9022719860076904,
+      0.3525039851665497
+    ],
+    "dimensions": [
+      1.23784,
+      1.902272,
+      0.704654
+    ]
+  },
+  "texture_count": 3,
+  "embedded_image_count": 3,
+  "skin_count": 1,
+  "joint_count": 22,
+  "joint_names": [
+    "root",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "clavicle.L",
+    "upper_arm.L",
+    "lower_arm.L",
+    "hand.L",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "clavicle.R",
+    "upper_arm.R",
+    "lower_arm.R",
+    "hand.R",
+    "thigh.R",
+    "shin.R",
+    "foot.R",
+    "tail",
+    "ear.L",
+    "ear.R"
+  ],
+  "shared_22_bone_contract_match": true,
+  "ear_joint_nonzero_influence_vertices": {
+    "ear.R": 27039,
+    "ear.L": 28377
+  },
+  "animation_count": 0,
+  "weight_sum_min": 0.9999998500570655,
+  "weight_sum_max": 1.0000001303851604,
+  "invalid_joint_index_count": 0,
+  "weights_normalized": true,
+  "mesh_geometry_and_materials_preserved_from_v1": true,
+  "meshys_static_pose_report": "Opened saved v2 and checked front/side/back, dimensions, UV, material and three embedded textures. Each ear rotated independently 25 degrees; opposite ear and antlers stayed still; no obvious tears. Local shrink remains at ear bases. Larger ear angles and external engine import were not checked.",
+  "remaining_risks": [
+    "1,325,776 triangles and 86.7 MB are heavy for mobile; reduce polygons and texture size before mobile use.",
+    "No animation clips are included.",
+    "Unity import, game controller mapping, gait cycle, deep bends and garment fit remain unverified."
+  ]
+}
