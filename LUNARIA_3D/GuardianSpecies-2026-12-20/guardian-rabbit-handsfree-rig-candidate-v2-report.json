@@ -1,0 +1,47 @@
+{
+  "asset": "guardian-rabbit-handsfree-rig-candidate-v2.glb",
+  "status": "candidate_not_passed",
+  "source": "C:/Users/81708/Documents/Meshy/Projects/project_dc439e29-ecc8-40fb-ae53-911d85a538c3/着せ替え用・守護うさぎベース-リグ修正版-v2.glb",
+  "source_modified_local": "2026-12-21T20:51:55.5545428+09:00",
+  "copied_without_modifying_source": true,
+  "file_size_bytes": 60655260,
+  "glb_version": 2,
+  "skin_count": 1,
+  "joint_count": 26,
+  "joints": [
+    "Hips", "Spine02", "Spine01", "Spine", "neck", "Head", "head_end", "headfront",
+    "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
+    "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+    "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
+    "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
+    "Ear_L_Floppy", "Ear_R_Upright"
+  ],
+  "mesh_count": 1,
+  "material_count": 1,
+  "image_count": 3,
+  "texture_count": 3,
+  "glb_animation_entries": 18,
+  "animation_note": "The source reported these as static validation poses; no walk cycle was requested or claimed. Inspect the GLB animation entries before Unity adoption.",
+  "reported_deformation_checks": {
+    "knee_58_degrees_area_below_35_percent_of_rest": {
+      "left_percent_of_total_surface": 0.0416,
+      "right_percent_of_total_surface": 0.0337,
+      "pass_threshold_each": "< 0.01%",
+      "status": "fail"
+    },
+    "combined_arm_leg_pose_area_outside_60_to_150_percent": {
+      "percent_of_total_surface": 3.2984,
+      "pass_threshold": "< 1%",
+      "status": "fail"
+    },
+    "a_pose_dimensions": "v1 was reported within 0.16 mm of the source; v2 was not independently remeasured against this criterion.",
+    "ears": "Source report says both ears rotate independently by 18 degrees."
+  },
+  "known_remaining_work": [
+    "Hand-correct skin weights behind both knees at the tested bend poses.",
+    "Hand-correct shoulder/armpit/waist weights in combined arm and leg poses.",
+    "Re-test the GLB after Blender export and after Unity import; the source metrics are Meshy-side results, not Unity validation.",
+    "Confirm the 18 GLB animation entries are validation poses and decide whether they should be retained in the game asset."
+  ],
+  "provenance": "Meshy-generated from the user's LUNARIA guardian rabbit reference and hand-free A-pose base; not a community CC0 asset."
+}
