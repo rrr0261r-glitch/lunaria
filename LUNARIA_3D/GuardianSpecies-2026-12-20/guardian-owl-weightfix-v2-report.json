@@ -1,0 +1,168 @@
+{
+  "source": "C:\\Users\\81708\\Desktop\\lunaria\\LUNARIA_3D\\GuardianSpecies-2026-12-20\\guardian-owl-rigged.glb",
+  "candidate": {
+    "elbow_left_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.04970425965505244,
+      "outside_60_150pct_pct": 1.8837914409264873,
+      "min_area_ratio": 0.0523367955491529,
+      "max_area_ratio": 87.66239417036591
+    },
+    "elbow_right_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.034792981758536706,
+      "outside_60_150pct_pct": 1.8191759033749193,
+      "min_area_ratio": 0.10212906593666446,
+      "max_area_ratio": 68.62515724470843
+    },
+    "knee_left_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.27834385406829365,
+      "outside_60_150pct_pct": 1.63029971668572,
+      "min_area_ratio": 0.01951658671802833,
+      "max_area_ratio": 76.97711189718919
+    },
+    "knee_right_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2733734281027884,
+      "outside_60_150pct_pct": 1.610418012823699,
+      "min_area_ratio": 0.02312349159910603,
+      "max_area_ratio": 76.75214355665008
+    },
+    "knee_left_58": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2882847059993041,
+      "outside_60_150pct_pct": 1.8291167553059298,
+      "min_area_ratio": 0.03905349429972331,
+      "max_area_ratio": 95.41052232656554
+    },
+    "knee_right_58": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2932551319648094,
+      "outside_60_150pct_pct": 1.8887618668919925,
+      "min_area_ratio": 0.05330509173239452,
+      "max_area_ratio": 96.35951493986646
+    },
+    "ear_left_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.0795268154480839,
+      "outside_60_150pct_pct": 1.1133754162731746,
+      "min_area_ratio": 0.11189667337021665,
+      "max_area_ratio": 56.36386795863409
+    },
+    "ear_right_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.10934937124111536,
+      "outside_60_150pct_pct": 1.2127839355832795,
+      "min_area_ratio": 0.10615435329973998,
+      "max_area_ratio": 38.810354241802074
+    },
+    "head_yaw_left_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.3081664098613251,
+      "outside_60_150pct_pct": 2.2714846662358963,
+      "min_area_ratio": 0.04412805289228541,
+      "max_area_ratio": 63.656550234040054
+    },
+    "head_yaw_right_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2932551319648094,
+      "outside_60_150pct_pct": 2.226750832546349,
+      "min_area_ratio": 0.03194496569863358,
+      "max_area_ratio": 59.762291839157314
+    },
+    "combined_elbow_knee": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.5666285600675978,
+      "outside_60_150pct_pct": 6.262736716536607,
+      "min_area_ratio": 0.01951658671802833,
+      "max_area_ratio": 82.43569441859647
+    }
+  },
+  "editable_blend": "C:\\Users\\81708\\Desktop\\lunaria\\LUNARIA_3D\\GuardianSpecies-2026-12-20\\guardian-owl-weightfix-v2.blend",
+  "blender_version": "5.2.5 LTS",
+  "method": "Blender vertex-group smoothing restricted to lower_arm.L/R and shin.L/R, factor 0.15, repeat 1; then max 4 influences and normalization",
+  "passed_numeric_gate": true,
+  "baseline_score": 29.131666583826235,
+  "candidate_score": 28.898056563447486,
+  "baseline": {
+    "elbow_left_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.029822555793031464,
+      "outside_60_150pct_pct": 1.9533774044435608,
+      "min_area_ratio": 0.12220421689304271,
+      "max_area_ratio": 92.08556710029231
+    },
+    "elbow_right_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.03976340772404195,
+      "outside_60_150pct_pct": 1.834087181271435,
+      "min_area_ratio": 0.10111355630606171,
+      "max_area_ratio": 71.1159957966736
+    },
+    "knee_left_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2833142800337989,
+      "outside_60_150pct_pct": 1.6601222724787514,
+      "min_area_ratio": 0.028735825441419734,
+      "max_area_ratio": 76.97711380968616
+    },
+    "knee_right_45": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.30319598389581986,
+      "outside_60_150pct_pct": 1.6452109945822357,
+      "min_area_ratio": 0.037600458301555714,
+      "max_area_ratio": 78.75405053997608
+    },
+    "knee_left_58": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2733734281027884,
+      "outside_60_150pct_pct": 1.814205477409414,
+      "min_area_ratio": 0.02959873106837182,
+      "max_area_ratio": 95.4105247953665
+    },
+    "knee_right_58": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.30319598389581986,
+      "outside_60_150pct_pct": 1.8887618668919925,
+      "min_area_ratio": 0.027561149645921858,
+      "max_area_ratio": 97.15089512434668
+    },
+    "ear_left_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.0795268154480839,
+      "outside_60_150pct_pct": 1.1133754162731746,
+      "min_area_ratio": 0.11189667337021665,
+      "max_area_ratio": 56.36386795863409
+    },
+    "ear_right_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.10934937124111536,
+      "outside_60_150pct_pct": 1.2127839355832795,
+      "min_area_ratio": 0.10615435329973998,
+      "max_area_ratio": 38.810354241802074
+    },
+    "head_yaw_left_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.3081664098613251,
+      "outside_60_150pct_pct": 2.2764550922014015,
+      "min_area_ratio": 0.04412805289228541,
+      "max_area_ratio": 63.656550234040054
+    },
+    "head_yaw_right_25": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.2932551319648094,
+      "outside_60_150pct_pct": 2.226750832546349,
+      "min_area_ratio": 0.03194496569863358,
+      "max_area_ratio": 59.762291839157314
+    },
+    "combined_elbow_knee": {
+      "triangles": 20119,
+      "collapsed_below_35pct_pct": 0.5616581341020925,
+      "outside_60_150pct_pct": 6.337293106019186,
+      "min_area_ratio": 0.028735825441419734,
+      "max_area_ratio": 86.6863546315032
+    }
+  },
+  "note": "Numeric geometry diagnostic samples up to 20,000 triangles per mesh/pose to control memory. Local XYZ axes are provisional; visual inspection and Unity validation are still required."
+}
