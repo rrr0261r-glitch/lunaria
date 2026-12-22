@@ -1,0 +1,24 @@
+{
+  "source": "guardian-rabbit-arms-spread-meshy-v1.glb",
+  "output": "guardian-rabbit-arms-spread-unity-v1.glb",
+  "blender_version": "5.2.5 LTS",
+  "mesh_objects": 1,
+  "triangles_before": 663526,
+  "triangles_after": 663526,
+  "target_triangles": 100000000,
+  "world_dimensions": [
+    0.595104,
+    0.347153,
+    1.0
+  ],
+  "world_dimensions_before_normalization": [
+    1.131978,
+    0.660337,
+    1.902152
+  ],
+  "normalization_scale": 0.52572034,
+  "materials": 1,
+  "textures": 3,
+  "method": "Blender GLB import, mesh/material/texture inspection, packed textures, GLB export (geometry preserved)",
+  "caveat": "Static model only; Meshy did not generate a rig or animation. UV/material appearance requires Unity visual review."
+}
